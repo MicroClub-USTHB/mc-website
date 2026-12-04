@@ -41,7 +41,8 @@ export async function AdminHeader() {
               )}
             </>
           )}
-          {links.length > 0 && <ShortcutsHelp />}
+          {/* The shortcuts are those of the HR pages. */}
+          {user?.role === "hr" && links.length > 0 && <ShortcutsHelp />}
           <ThemeSwitcher />
           {user && <SignOutButton />}
         </div>
