@@ -21,7 +21,7 @@ const IP_LIMIT_PER_WINDOW = 30
 
 const SUCCESS = "Thank you! You are subscribed to our newsletter."
 
-/** Subscribes from the form above the footer. A filled honeypot gets a fake success. */
+/** Subscribes from the form above the footer or in the popup. A filled honeypot gets a fake success. */
 export async function subscribeNewsletter(
   _previous: SubscribeState,
   formData: FormData,
@@ -41,7 +41,7 @@ export async function subscribeNewsletter(
   }
 
   try {
-    await subscribe(email, "footer")
+    await subscribe(email, formData.get("source") === "popup" ? "popup" : "footer")
   } catch (error) {
     console.error("Newsletter: subscribing failed", error)
     return {

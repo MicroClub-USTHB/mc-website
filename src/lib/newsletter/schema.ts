@@ -1,5 +1,5 @@
 /** Where a subscriber's address came from. */
-export const SUBSCRIBER_SOURCES = ["footer", "contact", "google"] as const
+export const SUBSCRIBER_SOURCES = ["footer", "popup", "contact", "google"] as const
 export type SubscriberSource = (typeof SUBSCRIBER_SOURCES)[number]
 
 export const SUBSCRIBER_STATUSES = ["subscribed", "unsubscribed"] as const
