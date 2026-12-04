@@ -103,6 +103,9 @@ export function ContactForm() {
         >
           Submit Form
         </McButton>
+        <p className="paragraph-sm text-muted-foreground">
+          By sending, you agree to receive the Micro Club newsletter.
+        </p>
         <p
           role={state.status === "error" ? "alert" : "status"}
           className={
