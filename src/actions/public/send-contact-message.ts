@@ -4,6 +4,8 @@ import { headers } from "next/headers"
 
 import { buildClubEmail, buildConfirmationEmail } from "@/lib/contact/email"
 import { sendEmail } from "@/lib/email"
+import { normalizeEmail } from "@/lib/newsletter/schema"
+import { subscribe } from "@/lib/newsletter/subscribe"
 import {
   HONEYPOT_FIELD,
   readContactValues,
@@ -29,11 +31,13 @@ const SEND_ERROR = "We could not send your message. Please try again later."
 /**
  * Validates the contact form, then through Resend:
  * 1. emails the submission to the club inbox (reply-to is the sender), and
- * 2. emails a confirmation with a copy of the message to the sender.
+ * 2. emails a confirmation with a copy of the message to the sender, and subscribes them to the
+ *    newsletter (the form says so under its button).
  *
  * Spam: a filled honeypot gets a fake success (bots learn nothing), and each IP can send 3 messages
  * per 10 minutes. Needs `RESEND_API_KEY`, `CONTACT_TO_EMAIL` and `CONTACT_FROM_EMAIL`
- * (see `.env.example`). The club email decides success; the confirmation only logs.
+ * (see `.env.example`). The club email decides success; the confirmation and
+ * the subscription only log.
  */
 export async function sendContactMessage(
   _previous: ContactState,
@@ -73,6 +77,12 @@ export async function sendContactMessage(
     await sendEmail({ from, to: values.email, replyTo: to, ...buildConfirmationEmail(values) })
   } catch (error) {
     console.error("Contact form: sending the confirmation failed", error)
+  }
+
+  try {
+    await subscribe(normalizeEmail(values.email), "contact")
+  } catch (error) {
+    console.error("Contact form: subscribing to the newsletter failed", error)
   }
 
   return {

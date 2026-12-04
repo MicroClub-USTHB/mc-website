@@ -7,17 +7,19 @@ import { SubscriberModel } from "@/lib/newsletter/model"
 import type { SubscriberSource } from "@/lib/newsletter/schema"
 
 /**
- * Subscribes a normalized, validated address. One document per address: subscribing again keeps its
- * first source and unsubscribe link, and brings back someone who had unsubscribed.
+ * Subscribes a normalized, validated address. One document per address, keeping its first source and
+ * unsubscribe link. The newsletter form brings back someone who had unsubscribed; a contact message
+ * is not a request to subscribe, so it only adds new addresses.
  */
 export async function subscribe(email: string, source: SubscriberSource) {
   await connectToDatabase()
+  const consent = { status: "subscribed" as const, consentAt: new Date() }
+  const created = { source, unsubscribeToken: randomUUID() }
   await SubscriberModel.updateOne(
     { email },
-    {
-      $set: { status: "subscribed", consentAt: new Date() },
-      $setOnInsert: { source, unsubscribeToken: randomUUID() },
-    },
+    source === "contact"
+      ? { $setOnInsert: { ...consent, ...created } }
+      : { $set: consent, $setOnInsert: created },
     { upsert: true },
   )
 }
