@@ -4,18 +4,8 @@ import nodemailer, { type Transporter } from "nodemailer"
 import { Resend } from "resend"
 
 import { siteConfig } from "@/config/site"
+import { EMAIL_COLOR as COLOR } from "@/lib/email-colors"
 import { EMAIL_LOGO_BASE64 } from "@/lib/email-logo"
-
-/** mcoli-ui light tokens (src/app/globals.css) as hex: emails cannot use CSS variables. */
-const COLOR = {
-  background: "#f9faff",
-  card: "#ffffff",
-  border: "#e6e9ff",
-  primary: "#0006b1",
-  primaryForeground: "#ffffff",
-  foreground: "#000350",
-  muted: "#54588b",
-} as const
 
 const HEADING_FONT = "'Plus Jakarta Sans','DM Sans',Arial,Helvetica,sans-serif"
 const BODY_FONT = "'DM Sans',Arial,Helvetica,sans-serif"
