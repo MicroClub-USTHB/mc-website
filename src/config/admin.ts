@@ -12,11 +12,16 @@ export const adminRoutes = {
   recommendations: "/admin/recommendations",
   team: "/admin/team",
   calendar: "/admin/calendar",
+  newsletters: "/admin/newsletters",
 } as const
 
 /** Page of one registration, with the list state (`?q=...`) to return to. */
 export function registrationRoute(id: string, listQuery = "") {
   return `${adminRoutes.registrations}/${id}${listQuery}`
+}
+
+export function newsletterRoute(id: string) {
+  return `${adminRoutes.newsletters}/${id}`
 }
 
 /** Admin pages a signed-out visitor can open; `src/proxy.ts` sends every other one to sign in. */
@@ -28,7 +33,10 @@ export const signedOutAdminRoutes: readonly string[] = [
 
 /** Pages linked in the header; a role with a single page has no links. */
 export const roleNav: Record<StaffRole, { href: string; label: string }[]> = {
-  president: [],
+  president: [
+    { href: adminRoutes.users, label: "HR members" },
+    { href: adminRoutes.newsletters, label: "Newsletters" },
+  ],
   hr: [
     { href: adminRoutes.registrations, label: "Registrations" },
     { href: adminRoutes.recommendations, label: "Recommendations" },
