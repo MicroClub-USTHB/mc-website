@@ -105,6 +105,7 @@ export async function createPost(title: string, authorName: string) {
 
 /** Saved states kept per article. */
 const VERSIONS_KEPT = 50
+const MERGE_MS = 5 * 60 * 1000
 
 async function recordVersion(
   postId: string,
@@ -112,7 +113,16 @@ async function recordVersion(
   blocks: Block[],
   authorName: string,
 ) {
-  await VersionModel.create({ postId, details, blocks, authorName, createdAt: new Date() })
+  const now = new Date()
+  // Saves close together (autosave) make one entry, so the history is not flooded.
+  const latest = await VersionModel.findOne({ postId }, { authorName: 1, createdAt: 1 })
+    .sort({ createdAt: -1 })
+    .lean()
+  if (latest?.authorName === authorName && now.getTime() - latest.createdAt.getTime() < MERGE_MS) {
+    await VersionModel.updateOne({ _id: latest._id }, { details, blocks })
+    return
+  }
+  await VersionModel.create({ postId, details, blocks, authorName, createdAt: now })
   const outdated = await VersionModel.find({ postId }, { _id: 1 })
     .sort({ createdAt: -1 })
     .skip(VERSIONS_KEPT)
@@ -328,4 +338,10 @@ export async function copyMediumImages(copy: (url: string) => Promise<string>) {
     )
   }
   return { copied: copies.size, failed, left }
+}
+
+export async function findVersion(postId: string, versionId: string) {
+  if (!isValidObjectId(postId) || !isValidObjectId(versionId)) return null
+  await connectToDatabase()
+  return VersionModel.findOne({ _id: versionId, postId }).lean()
 }
