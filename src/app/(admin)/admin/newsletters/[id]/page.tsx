@@ -5,6 +5,7 @@ import { notFound } from "next/navigation"
 import { TemplateEditor } from "@/components/admin/newsletter/template-editor"
 import { adminRoutes } from "@/config/admin"
 import { requireStaff } from "@/lib/auth/session"
+import { aiMode } from "@/lib/newsletter/ai"
 import { findTemplate } from "@/lib/newsletter/template-store"
 
 export const metadata: Metadata = { title: "Newsletter editor" }
@@ -12,7 +13,7 @@ export const metadata: Metadata = { title: "Newsletter editor" }
 export default async function NewsletterEditorPage({
   params,
 }: PageProps<"/admin/newsletters/[id]">) {
-  await requireStaff({ permissions: { newsletter: ["manage"] } })
+  const { user } = await requireStaff({ permissions: { newsletter: ["manage"] } })
   const { id } = await params
   if (!(await findTemplate(id))) notFound()
 
@@ -24,7 +25,7 @@ export default async function NewsletterEditorPage({
       >
         Back to newsletters
       </Link>
-      <TemplateEditor id={id} />
+      <TemplateEditor id={id} testRecipient={user.email} ai={aiMode() !== "off"} />
     </div>
   )
 }

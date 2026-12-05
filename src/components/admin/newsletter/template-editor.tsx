@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react"
 import type { TemplaticalEditor } from "@templatical/editor"
+import type { AiProvider } from "@templatical/types"
 import "@templatical/editor/style.css"
 
 import {
@@ -10,7 +11,9 @@ import {
   loadNewsletter,
   loadNewsletterVersion,
   restoreNewsletterVersion,
+  rewriteNewsletterText,
   saveNewsletter,
+  sendNewsletterTest,
 } from "@/actions/admin/newsletter-templates"
 import { EMAIL_COLOR } from "@/lib/email-colors"
 import { EMAIL_FONTS } from "@/lib/newsletter/presets"
@@ -58,8 +61,33 @@ const FONTS = {
   })),
 }
 
-/** Drag and drop editor of one newsletter template, with its save button and history. */
-export function TemplateEditor({ id }: { id: string }) {
+/** "Rewrite with AI" in the paragraph toolbar. Chat and the other AI features are off. */
+const AI: AiProvider = {
+  chat: false,
+  fixFinding: false,
+  altText: false,
+  chatAttachments: false,
+  async rewrite({ html, preset, language, instruction }, on) {
+    const result = await rewriteNewsletterText({ html, preset, language, instruction })
+    if (!result.ok) throw new Error(result.message)
+    on.onText(result.html)
+    return { html: result.html }
+  },
+}
+
+/**
+ * Drag and drop editor of one newsletter template, with its save button, history, test email and
+ * AI rewrite.
+ */
+export function TemplateEditor({
+  id,
+  testRecipient,
+  ai,
+}: {
+  id: string
+  testRecipient: string
+  ai: boolean
+}) {
   const containerRef = useRef<HTMLDivElement>(null)
   const [error, setError] = useState<string>()
 
@@ -88,6 +116,15 @@ export function TemplateEditor({ id }: { id: string }) {
         },
         render: { compileMjml: compileNewsletterMjml },
         fonts: FONTS,
+        ai: ai ? AI : undefined,
+        // Tests go to the signed-in member only (the server decides, whatever is sent here).
+        testEmail: {
+          allowedRecipients: [testRecipient],
+          send: async ({ content }) => {
+            const result = await sendNewsletterTest(id, content)
+            if (!result.ok) throw new Error(result.message)
+          },
+        },
         blockDefaults: {
           title: { color: EMAIL_COLOR.foreground, fontFamily: EMAIL_FONTS.heading },
           button: {
@@ -110,7 +147,7 @@ export function TemplateEditor({ id }: { id: string }) {
       cancelled = true
       editor?.unmount()
     }
-  }, [id])
+  }, [id, testRecipient, ai])
 
   return (
     <>
