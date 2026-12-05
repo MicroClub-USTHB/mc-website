@@ -88,3 +88,16 @@ export async function importSubscribers(emails: string[]) {
   }
   return added
 }
+
+export async function countRecent(days: number) {
+  await connectToDatabase()
+  const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000)
+  return SubscriberModel.countDocuments({ status: "subscribed", createdAt: { $gte: since } })
+}
+
+export async function deleteSubscribers(ids: string[]) {
+  const valid = ids.filter((id) => isValidObjectId(id))
+  if (valid.length === 0) return
+  await connectToDatabase()
+  await SubscriberModel.deleteMany({ _id: { $in: valid } })
+}

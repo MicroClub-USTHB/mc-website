@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 
+import { BulkRemove } from "@/components/admin/newsletter/bulk-remove"
 import { ImportForm } from "@/components/admin/newsletter/import-form"
 import { RemoveSubscriber } from "@/components/admin/newsletter/remove-subscriber"
 import { McButton } from "@/components/ui/mc-button"
@@ -76,21 +77,30 @@ export default async function SubscribersPage({ searchParams }: PageProps<"/admi
       {rows.length === 0 ? (
         <p className="paragraph-md text-muted-foreground">No subscriber found.</p>
       ) : (
-        <ul className="divide-y divide-border rounded-lg border border-border bg-card">
-          {rows.map((row) => (
-            <li key={row.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2">
-              <span className="min-w-60 flex-1 paragraph-sm font-medium text-card-foreground">
-                {row.email}
-              </span>
-              <span className="paragraph-sm text-muted-foreground">{row.source}</span>
-              <span className="paragraph-sm text-muted-foreground">{row.status}</span>
-              <span className="paragraph-sm text-muted-foreground">
-                {formatClubTime(row.createdAt, "d MMM yyyy")}
-              </span>
-              <RemoveSubscriber id={row.id} email={row.email} />
-            </li>
-          ))}
-        </ul>
+        <BulkRemove>
+          <ul className="divide-y divide-border rounded-lg border border-border bg-card">
+            {rows.map((row) => (
+              <li key={row.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2">
+                <input
+                  type="checkbox"
+                  name="subscriber"
+                  value={row.id}
+                  aria-label={`Select ${row.email}`}
+                  className="size-4 accent-primary"
+                />
+                <span className="min-w-60 flex-1 paragraph-sm font-medium text-card-foreground">
+                  {row.email}
+                </span>
+                <span className="paragraph-sm text-muted-foreground">{row.source}</span>
+                <span className="paragraph-sm text-muted-foreground">{row.status}</span>
+                <span className="paragraph-sm text-muted-foreground">
+                  {formatClubTime(row.createdAt, "d MMM yyyy")}
+                </span>
+                <RemoveSubscriber id={row.id} email={row.email} />
+              </li>
+            ))}
+          </ul>
+        </BulkRemove>
       )}
 
       <nav aria-label="Pages" className="flex items-center gap-4">

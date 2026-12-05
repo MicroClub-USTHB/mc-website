@@ -5,7 +5,11 @@ import { revalidatePath } from "next/cache"
 import { adminRoutes } from "@/config/admin"
 import { requireStaff } from "@/lib/auth/session"
 import { IMPORT_LIMIT, parseEmailList } from "@/lib/newsletter/schema"
-import { deleteSubscriber, importSubscribers } from "@/lib/newsletter/subscribers"
+import {
+  deleteSubscriber,
+  deleteSubscribers,
+  importSubscribers,
+} from "@/lib/newsletter/subscribers"
 
 /** Removes an address from the list for good. */
 export async function removeSubscriber(id: string) {
@@ -29,4 +33,11 @@ export async function importCsv(
   const added = await importSubscribers(emails)
   revalidatePath(adminRoutes.subscribers)
   return { message: `${added} added, ${emails.length - added} already in the list.` }
+}
+
+export async function removeSubscribers(ids: string[]) {
+  await requireStaff({ permissions: { newsletter: ["manage"] } })
+  if (!Array.isArray(ids)) return
+  await deleteSubscribers(ids.slice(0, 100).map(String))
+  revalidatePath(adminRoutes.subscribers)
 }
