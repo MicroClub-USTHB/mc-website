@@ -1,5 +1,5 @@
 /** Where a subscriber's address came from. */
-export const SUBSCRIBER_SOURCES = ["footer", "popup", "contact", "google"] as const
+export const SUBSCRIBER_SOURCES = ["footer", "popup", "contact", "google", "import"] as const
 export type SubscriberSource = (typeof SUBSCRIBER_SOURCES)[number]
 
 export const SUBSCRIBER_STATUSES = ["subscribed", "unsubscribed"] as const
@@ -18,4 +18,12 @@ export function validateEmail(email: string) {
   if (!email) return "Please enter your email."
   if (email.length > EMAIL_LIMIT || !EMAIL_PATTERN.test(email))
     return "Please enter a valid email address."
+}
+
+export const IMPORT_LIMIT = 20_000
+
+/** Every address in a CSV or a plain list, once each. Other cells are ignored. */
+export function parseEmailList(text: string) {
+  const cells = text.split(/[\s,;"'<>]+/).map(normalizeEmail)
+  return [...new Set(cells.filter((cell) => cell.includes("@") && !validateEmail(cell)))]
 }

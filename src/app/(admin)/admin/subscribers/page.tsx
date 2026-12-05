@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 
+import { ImportForm } from "@/components/admin/newsletter/import-form"
 import { RemoveSubscriber } from "@/components/admin/newsletter/remove-subscriber"
 import { McButton } from "@/components/ui/mc-button"
 import { McInput } from "@/components/ui/mc-input"
@@ -33,6 +34,8 @@ export default async function SubscribersPage({ searchParams }: PageProps<"/admi
           {subscribed} subscribed to the newsletter.
         </p>
       </div>
+
+      <ImportForm />
 
       <form className="flex flex-wrap items-center gap-3" action={adminRoutes.subscribers}>
         <McInput

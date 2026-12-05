@@ -1,5 +1,6 @@
 import "server-only"
 
+import { randomUUID } from "node:crypto"
 import { isValidObjectId } from "mongoose"
 
 import { connectToDatabase } from "@/lib/mongodb"
@@ -58,4 +59,32 @@ export async function deleteSubscriber(id: string) {
   if (!isValidObjectId(id)) return
   await connectToDatabase()
   await SubscriberModel.deleteOne({ _id: id })
+}
+
+/** Adds new addresses only: someone who unsubscribed stays unsubscribed. Returns how many. */
+export async function importSubscribers(emails: string[]) {
+  await connectToDatabase()
+  const now = new Date()
+  let added = 0
+  for (let start = 0; start < emails.length; start += 1000) {
+    const result = await SubscriberModel.bulkWrite(
+      emails.slice(start, start + 1000).map((email) => ({
+        updateOne: {
+          filter: { email },
+          update: {
+            $setOnInsert: {
+              email,
+              source: "import" as const,
+              status: "subscribed" as const,
+              consentAt: now,
+              unsubscribeToken: randomUUID(),
+            },
+          },
+          upsert: true,
+        },
+      })),
+    )
+    added += result.upsertedCount
+  }
+  return added
 }

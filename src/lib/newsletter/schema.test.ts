@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { EMAIL_LIMIT, normalizeEmail, validateEmail } from "@/lib/newsletter/schema"
+import { EMAIL_LIMIT, normalizeEmail, validateEmail, parseEmailList } from "@/lib/newsletter/schema"
 
 describe("normalizeEmail", () => {
   it("trims and lowercases", () => {
@@ -23,5 +23,13 @@ describe("validateEmail", () => {
 
   it("refuses a too long address", () => {
     expect(validateEmail(`${"a".repeat(EMAIL_LIMIT)}@example.com`)).toBeDefined()
+  })
+})
+
+describe("parseEmailList", () => {
+  it("finds each address of a CSV once", () => {
+    expect(
+      parseEmailList('name,email\r\n"Ana",ANA@example.com\nBo;bo@example.com, ana@example.com'),
+    ).toEqual(["ana@example.com", "bo@example.com"])
   })
 })
