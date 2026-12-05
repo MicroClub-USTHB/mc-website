@@ -2,10 +2,12 @@ import type { Metadata } from "next"
 import Link from "next/link"
 
 import { newPost } from "@/actions/admin/blog"
+import { AiArticleForm } from "@/components/admin/blog/ai-article-form"
 import { MediumImport } from "@/components/admin/blog/medium-import"
 import { McBadge } from "@/components/ui/mc-badge"
 import { McButton } from "@/components/ui/mc-button"
 import { blogPostRoute } from "@/config/admin"
+import { aiMode } from "@/lib/ai"
 import { requireStaff } from "@/lib/auth/session"
 import { listPosts } from "@/lib/blog/store"
 import { formatClubTime } from "@/lib/dates"
@@ -15,6 +17,7 @@ export const metadata: Metadata = { title: "Blog" }
 export default async function AdminBlogPage() {
   await requireStaff({ permissions: { blog: ["manage"] } })
   const posts = await listPosts()
+  const ai = aiMode()
 
   return (
     <div className="mx-auto flex w-full max-w-site flex-col gap-6 px-4 py-12 sm:px-8">
@@ -32,6 +35,7 @@ export default async function AdminBlogPage() {
         </form>
         <MediumImport />
       </div>
+      {ai !== "off" && <AiArticleForm mock={ai === "mock"} />}
       {posts.length === 0 ? (
         <p className="paragraph-md text-muted-foreground">No article yet.</p>
       ) : (
