@@ -29,6 +29,17 @@ RUN corepack enable pnpm && \
     BETTER_AUTH_URL=http://localhost:3000 \
     pnpm build
 
+# Newsletter worker: a second service of the same repository, built with `--target worker`. It sits
+# before `runner`, which stays the default target (the website).
+FROM base AS worker
+ENV NODE_ENV=production
+COPY --from=deps /app/node_modules ./node_modules
+COPY package.json tsconfig.json ./
+COPY scripts ./scripts
+COPY src ./src
+USER node
+CMD ["node_modules/.bin/tsx", "--conditions=react-server", "scripts/newsletter-worker.ts"]
+
 FROM base AS runner
 ENV NODE_ENV=production
 ENV PORT=3000
