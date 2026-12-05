@@ -154,8 +154,8 @@ export async function sendEmail(message: EmailMessage) {
 
 /**
  * Sends an email from the HR Gmail account (`HR_EMAIL_USER`, `HR_EMAIL_APP_PASSWORD`: a Google
- * App Password, see `.env.example`) over SMTP, throwing when it fails. Replies go to the HR member
- * in `replyTo`. In development without a password, the email is printed to the console instead.
+ * App Password, see `.env.example`) over SMTP, throwing when it fails. Replies come back to that
+ * address. In development without a password, the email is printed to the console instead.
  */
 export async function sendHrEmail(message: Omit<EmailMessage, "from">) {
   const user = process.env.HR_EMAIL_USER

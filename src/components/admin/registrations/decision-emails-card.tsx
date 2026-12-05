@@ -191,7 +191,7 @@ export function DecisionEmailsCard({ status }: { status: DecisionEmailStatus }) 
                 <McDialogDescription>
                   {pending.mode === "test"
                     ? "Every HR member gets the exact email the applicants will get, with their own name in it. Nobody is marked as emailed."
-                    : `The ${target.wave} oldest of the ${target.waiting} waiting, from the Internal Relations address, with replies coming to you. Each one is marked as emailed and never gets it twice. It can take a minute or two: keep this page open.`}
+                    : `The ${target.wave} oldest of the ${target.waiting} waiting, from the Internal Relations address, where the replies come back too. Each one is marked as emailed and never gets it twice. It can take a minute or two: keep this page open.`}
                 </McDialogDescription>
               </McDialogHeader>
               <McDialogFooter className="pb-0">
