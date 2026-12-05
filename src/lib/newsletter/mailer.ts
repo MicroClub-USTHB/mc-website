@@ -28,6 +28,8 @@ export function smtpSender(from: string): Send | null {
     socketTimeout: 30_000,
   })
   return async ({ unsubscribe, ...message }) => {
+    // The seed scripts' fake addresses never reach a real server.
+    if (message.to.endsWith("@seed.test")) return
     await transport.sendMail({
       from,
       ...message,
