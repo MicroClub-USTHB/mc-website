@@ -16,6 +16,7 @@ export const adminRoutes = {
   subscribers: "/admin/subscribers",
   campaigns: "/admin/campaigns",
   blog: "/admin/blog",
+  overview: "/admin/overview",
 } as const
 
 /** Page of one registration, with the list state (`?q=...`) to return to. */
@@ -35,13 +36,27 @@ export const signedOutAdminRoutes: readonly string[] = [
 ]
 
 /** Pages linked in the header; a role with a single page has no links. */
-export const roleNav: Record<StaffRole, { href: string; label: string }[]> = {
+export type AdminLink = {
+  href: string
+  label: string
+  /** Pages of one area, shown as a second row while in it. */
+  children?: { href: string; label: string }[]
+}
+
+export const roleNav: Record<StaffRole, AdminLink[]> = {
   president: [
-    { href: adminRoutes.users, label: "HR members" },
-    { href: adminRoutes.newsletters, label: "Newsletters" },
-    { href: adminRoutes.subscribers, label: "Subscribers" },
-    { href: adminRoutes.campaigns, label: "Sent" },
+    { href: adminRoutes.overview, label: "Overview" },
+    {
+      href: adminRoutes.newsletters,
+      label: "Newsletter",
+      children: [
+        { href: adminRoutes.newsletters, label: "Emails" },
+        { href: adminRoutes.subscribers, label: "Subscribers" },
+        { href: adminRoutes.campaigns, label: "Sent" },
+      ],
+    },
     { href: adminRoutes.blog, label: "Blog" },
+    { href: adminRoutes.users, label: "HR members" },
   ],
   hr: [
     { href: adminRoutes.registrations, label: "Registrations" },
@@ -53,7 +68,7 @@ export const roleNav: Record<StaffRole, { href: string; label: string }[]> = {
 
 /** Page each role lands on after signing in. */
 export const roleHome: Record<StaffRole, string> = {
-  president: adminRoutes.users,
+  president: adminRoutes.overview,
   hr: adminRoutes.registrations,
 }
 
