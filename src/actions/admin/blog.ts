@@ -14,9 +14,12 @@ import {
   createDraft,
   createPost,
   deletePost,
+  discardPending,
   importArticles,
+  publishPost,
+  restoreVersion,
   savePost,
-  setPublished,
+  unpublishPost,
 } from "@/lib/blog/store"
 import { isRateLimited } from "@/lib/rate-limit"
 
@@ -81,13 +84,13 @@ export async function updatePost(
   details: unknown,
   blocks: unknown,
 ): Promise<{ error?: string }> {
-  await requireBlog()
+  const user = await requireBlog()
   const parsed = postDetailsSchema.safeParse(details)
   if (!parsed.success) return { error: parsed.error.issues[0].message }
   const content = blocksSchema.safeParse(blocks)
   if (!content.success) return { error: "The article holds something that cannot be saved." }
   try {
-    if (!(await savePost(id, parsed.data, content.data))) {
+    if (!(await savePost(id, parsed.data, content.data, user.name))) {
       return { error: "This article no longer exists." }
     }
   } catch (error) {
@@ -95,14 +98,27 @@ export async function updatePost(
     return { error: "The article could not be saved. Try again." }
   }
   revalidatePath(adminRoutes.blog)
+  revalidatePath(blogPostRoute(id))
   return {}
 }
 
-export async function publishPost(id: string, published: boolean) {
-  await requireBlog()
-  await setPublished(id, published === true)
+function refresh(id: string) {
   revalidatePath(adminRoutes.blog)
   revalidatePath(blogPostRoute(id))
+}
+
+export async function changePublication(id: string, change: "publish" | "unpublish" | "discard") {
+  await requireBlog()
+  if (change === "publish") await publishPost(id)
+  else if (change === "unpublish") await unpublishPost(id)
+  else if (change === "discard") await discardPending(id)
+  refresh(id)
+}
+
+export async function restorePostVersion(id: string, versionId: string) {
+  const user = await requireBlog()
+  await restoreVersion(id, versionId, user.name)
+  refresh(id)
 }
 
 export async function removePost(id: string) {

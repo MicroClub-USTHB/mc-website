@@ -2,7 +2,9 @@ import "server-only"
 
 import mongoose, { Schema } from "mongoose"
 
-import type { Block } from "@/lib/blog/schema"
+import type { Block, PostDetails } from "@/lib/blog/schema"
+
+export type Pending = { details: PostDetails; blocks: Block[] }
 
 export type PostDocument = {
   title: string
@@ -24,6 +26,8 @@ export type PostDocument = {
   noindex: boolean
   /** Set on the first publication: the address never changes after it. */
   slugLocked: boolean
+  /** Saved changes of a published article, not shown to readers yet. */
+  pending?: Pending | null
   createdAt: Date
   updatedAt: Date
 }
@@ -46,6 +50,7 @@ const postDocument = new Schema<PostDocument>(
     canonicalUrl: { type: String, default: "" },
     noindex: { type: Boolean, default: false },
     slugLocked: { type: Boolean, default: false },
+    pending: { type: Schema.Types.Mixed },
   },
   { collection: "blog_posts", timestamps: true, minimize: false },
 )
@@ -54,3 +59,25 @@ postDocument.index({ status: 1, publishedAt: -1 })
 export const PostModel =
   (mongoose.models.BlogPost as mongoose.Model<PostDocument> | undefined) ??
   mongoose.model<PostDocument>("BlogPost", postDocument)
+
+export type VersionDocument = Pending & {
+  postId: mongoose.Types.ObjectId
+  authorName: string
+  createdAt: Date
+}
+
+const versionDocument = new Schema<VersionDocument>(
+  {
+    postId: { type: Schema.Types.ObjectId, required: true },
+    details: { type: Schema.Types.Mixed, required: true },
+    blocks: { type: Schema.Types.Mixed, required: true },
+    authorName: { type: String, required: true },
+    createdAt: { type: Date, required: true },
+  },
+  { collection: "blog_post_versions", minimize: false },
+)
+versionDocument.index({ postId: 1, createdAt: -1 })
+
+export const VersionModel =
+  (mongoose.models.BlogPostVersion as mongoose.Model<VersionDocument> | undefined) ??
+  mongoose.model<VersionDocument>("BlogPostVersion", versionDocument)

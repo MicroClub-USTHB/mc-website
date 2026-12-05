@@ -3,7 +3,7 @@ import "server-only"
 import { isValidObjectId } from "mongoose"
 
 import { connectToDatabase } from "@/lib/mongodb"
-import { PostModel, type PostDocument } from "@/lib/blog/model"
+import { PostModel, VersionModel, type PostDocument } from "@/lib/blog/model"
 import { excerptOf, slugify, type Block, type PostDetails } from "@/lib/blog/schema"
 import type { FeedArticle } from "@/lib/blog/medium"
 
@@ -54,26 +54,130 @@ export async function createPost(title: string, authorName: string) {
   return String(document._id)
 }
 
-/**
- * Saves an article and returns its address. Until its first publication the address follows the
- * writer's choice, or the title; afterwards it never changes.
- */
-export async function savePost(id: string, details: PostDetails, blocks: Block[]) {
-  if (!isValidObjectId(id)) return null
-  await connectToDatabase()
+/** Saved states kept per article. */
+const VERSIONS_KEPT = 50
+
+async function recordVersion(
+  postId: string,
+  details: PostDetails,
+  blocks: Block[],
+  authorName: string,
+) {
+  await VersionModel.create({ postId, details, blocks, authorName, createdAt: new Date() })
+  const outdated = await VersionModel.find({ postId }, { _id: 1 })
+    .sort({ createdAt: -1 })
+    .skip(VERSIONS_KEPT)
+    .lean()
+  if (outdated.length > 0) {
+    await VersionModel.deleteMany({ _id: { $in: outdated.map(({ _id }) => _id) } })
+  }
+}
+
+/** What readers get from a saved state. */
+async function liveFields(id: string, details: PostDetails, blocks: Block[]) {
   const current = await PostModel.findById(id, { title: 1, slug: 1, slugLocked: 1 }).lean()
   if (!current) return null
   const { slug: wanted, ...fields } = details
   let slug = current.slug
+  // Until its first publication the address follows the writer or the title; never afterwards.
   if (!current.slugLocked) {
     if (wanted && wanted !== current.slug) slug = await freeSlug(wanted, id)
     else if (current.title !== details.title) slug = await freeSlug(details.title, id)
   }
+  return { ...fields, excerpt: details.excerpt || excerptOf(blocks), blocks, slug }
+}
+
+/**
+ * Saves an article. A published one keeps showing its published state: the changes wait in
+ * `pending` until `publishPost`. Every save is recorded in the history.
+ */
+export async function savePost(
+  id: string,
+  details: PostDetails,
+  blocks: Block[],
+  authorName: string,
+) {
+  if (!isValidObjectId(id)) return null
+  await connectToDatabase()
+  const current = await PostModel.findById(id, { status: 1 }).lean()
+  if (!current) return null
+  if (current.status === "published") {
+    await PostModel.updateOne({ _id: id }, { pending: { details, blocks } })
+  } else {
+    const fields = await liveFields(id, details, blocks)
+    if (!fields) return null
+    await PostModel.updateOne({ _id: id }, { ...fields, $unset: { pending: 1 } })
+  }
+  await recordVersion(id, details, blocks, authorName)
+  return true
+}
+
+/** Puts the saved state in front of readers. */
+export async function publishPost(id: string) {
+  if (!isValidObjectId(id)) return
+  await connectToDatabase()
+  const post = await PostModel.findById(id, { pending: 1, publishedAt: 1 }).lean()
+  if (!post) return
+  const fields = post.pending
+    ? await liveFields(id, post.pending.details, post.pending.blocks)
+    : null
   await PostModel.updateOne(
     { _id: id },
-    { ...fields, excerpt: details.excerpt || excerptOf(blocks), blocks, slug },
+    {
+      ...fields,
+      status: "published",
+      slugLocked: true,
+      ...(!post.publishedAt && { publishedAt: new Date() }),
+      $unset: { pending: 1 },
+    },
   )
-  return slug
+}
+
+/** Hides the article. Waiting changes become the draft. */
+export async function unpublishPost(id: string) {
+  if (!isValidObjectId(id)) return
+  await connectToDatabase()
+  const post = await PostModel.findById(id, { pending: 1 }).lean()
+  if (!post) return
+  const fields = post.pending
+    ? await liveFields(id, post.pending.details, post.pending.blocks)
+    : null
+  await PostModel.updateOne({ _id: id }, { ...fields, status: "draft", $unset: { pending: 1 } })
+}
+
+export async function discardPending(id: string) {
+  if (!isValidObjectId(id)) return
+  await connectToDatabase()
+  await PostModel.updateOne({ _id: id }, { $unset: { pending: 1 } })
+}
+
+export async function listVersions(postId: string) {
+  if (!isValidObjectId(postId)) return []
+  await connectToDatabase()
+  const versions = await VersionModel.find({ postId }, { authorName: 1, createdAt: 1 })
+    .sort({ createdAt: -1 })
+    .lean()
+  return versions.map((version) => ({
+    id: String(version._id),
+    authorName: version.authorName,
+    createdAt: version.createdAt,
+  }))
+}
+
+/** Brings an old version back as the saved state. Readers see it once published. */
+export async function restoreVersion(postId: string, versionId: string, authorName: string) {
+  if (!isValidObjectId(postId) || !isValidObjectId(versionId)) return null
+  await connectToDatabase()
+  const version = await VersionModel.findOne({ _id: versionId, postId }).lean()
+  return version ? savePost(postId, version.details, version.blocks, authorName) : null
+}
+
+/** The article as the writer last saved it, waiting changes included. */
+export function asSaved(post: Post): Post {
+  if (!post.pending) return post
+  const { details, blocks } = post.pending
+  const { slug, ...fields } = details
+  return { ...post, ...fields, slug: post.slugLocked ? post.slug : slug || post.slug, blocks }
 }
 
 /** A new draft with content, such as one written by the AI. */
@@ -90,24 +194,10 @@ export async function createDraft(
   return String(document._id)
 }
 
-export async function setPublished(id: string, published: boolean) {
-  if (!isValidObjectId(id)) return
-  await connectToDatabase()
-  const post = await PostModel.findById(id, { publishedAt: 1 }).lean()
-  if (!post) return
-  await PostModel.updateOne(
-    { _id: id },
-    {
-      status: published ? "published" : "draft",
-      ...(published && { slugLocked: true }),
-      ...(published && !post.publishedAt && { publishedAt: new Date() }),
-    },
-  )
-}
-
 export async function deletePost(id: string) {
   if (!isValidObjectId(id)) return
   await connectToDatabase()
+  await VersionModel.deleteMany({ postId: id })
   await PostModel.deleteOne({ _id: id })
 }
 

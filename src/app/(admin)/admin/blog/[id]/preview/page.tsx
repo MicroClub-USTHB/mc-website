@@ -5,14 +5,15 @@ import { notFound } from "next/navigation"
 import { Article } from "@/components/blog/article"
 import { blogPostRoute } from "@/config/admin"
 import { requireStaff } from "@/lib/auth/session"
-import { findPost } from "@/lib/blog/store"
+import { asSaved, findPost } from "@/lib/blog/store"
 
 export const metadata: Metadata = { title: "Preview" }
 
 export default async function PreviewPage({ params }: PageProps<"/admin/blog/[id]/preview">) {
   await requireStaff({ permissions: { blog: ["manage"] } })
-  const post = await findPost((await params).id)
-  if (!post) notFound()
+  const stored = await findPost((await params).id)
+  if (!stored) notFound()
+  const post = asSaved(stored)
 
   return (
     <div className="px-4 py-8 sm:px-6">
