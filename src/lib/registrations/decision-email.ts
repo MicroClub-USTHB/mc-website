@@ -23,8 +23,6 @@ import type { TimelineActor } from "@/lib/registrations/timeline-store"
 /** Fake addresses of the seed data (`@seed.test`): never emailed. */
 const FAKE_EMAIL = /\.test$/i
 
-type Sender = TimelineActor & { email: string }
-
 /** The acceptance email, as drafted by Internal Relations. */
 function acceptanceEmail(firstName: string, lastName: string) {
   const name = `${lastName} ${firstName}`.trim()
@@ -157,13 +155,12 @@ async function hrMembers() {
  * The exact decision email, sent to every HR member with their own name, to check it before
  * sending it to the applicants. Not counted as sent to anyone.
  */
-export async function sendDecisionTest(kind: DecisionKind, sender: Sender): Promise<SendResult> {
+export async function sendDecisionTest(kind: DecisionKind): Promise<SendResult> {
   const result: SendResult = { sent: 0, skipped: 0, failed: [] }
   for (const member of await hrMembers()) {
     try {
       await sendHrEmail({
         to: member.email,
-        replyTo: sender.email,
         ...decisionEmail(kind, member.name, ""),
       })
       result.sent += 1
@@ -185,7 +182,10 @@ export class DecisionEmailError extends Error {}
  * members sending at once never email anyone twice; an address that already got a decision email,
  * from another registration, is marked as a duplicate instead of emailed again.
  */
-export async function sendDecisionWave(kind: DecisionKind, sender: Sender): Promise<SendResult> {
+export async function sendDecisionWave(
+  kind: DecisionKind,
+  sender: TimelineActor,
+): Promise<SendResult> {
   const status = await decisionEmailStatus()
   if (kind === "rejected" && status.rejected.locked) {
     throw new DecisionEmailError("Send every acceptance email before the refusals.")
@@ -234,7 +234,6 @@ export async function sendDecisionWave(kind: DecisionKind, sender: Sender): Prom
     try {
       await sendHrEmail({
         to: email,
-        replyTo: sender.email,
         ...decisionEmail(kind, String(document.firstName), String(document.lastName)),
       })
       emailed.add(email.toLowerCase())
