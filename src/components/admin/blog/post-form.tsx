@@ -18,9 +18,11 @@ import {
 } from "@/components/ui/mc-alert-dialog"
 import { McButton } from "@/components/ui/mc-button"
 import { McInput } from "@/components/ui/mc-input"
+import { pickImage, uploadImage } from "@/components/admin/media/upload-image"
 import { useLeaveGuard } from "@/components/admin/use-leave-guard"
 import { blogPostRoute } from "@/config/admin"
 import { siteRoutes } from "@/config/site"
+import { IMAGE_TYPES } from "@/lib/media/rules"
 import { POST_LIMITS, type Block } from "@/lib/blog/schema"
 
 const BlogEditor = dynamic(() => import("./blog-editor"), {
@@ -37,6 +39,7 @@ type Props = {
   hasPending: boolean
   slugLocked: boolean
   ai: boolean
+  uploads: boolean
   seo: SeoValues
   initial: {
     title: string
@@ -55,6 +58,7 @@ export function PostForm({
   hasPending,
   slugLocked,
   ai,
+  uploads,
   seo: stored,
   initial,
 }: Props) {
@@ -190,11 +194,36 @@ export function PostForm({
         <McInput label="Author" maxLength={80} {...field("authorName")} />
         <McInput label="Summary (optional)" maxLength={POST_LIMITS.excerpt} {...field("excerpt")} />
         <McInput label="Tags, separated by commas" {...field("tags")} />
-        <McInput label="Cover image address (https)" {...field("coverUrl")} />
+        <div className="flex flex-col gap-2">
+          <McInput label="Cover image address (https)" {...field("coverUrl")} />
+          {uploads && (
+            <McButton
+              variant="tertiary"
+              size="sm"
+              className="self-start"
+              onClick={async () => {
+                const file = await pickImage(IMAGE_TYPES)
+                if (!file) return
+                setMessage("Uploading the picture…")
+                try {
+                  const coverUrl = await uploadImage(file)
+                  setDetails((current) => ({ ...current, coverUrl }))
+                  setDirty(true)
+                  setMessage("")
+                } catch (error) {
+                  setMessage((error as Error).message)
+                }
+              }}
+            >
+              Upload a cover
+            </McButton>
+          )}
+        </div>
       </div>
 
       <BlogEditor
         initial={initial.blocks}
+        uploads={uploads}
         onChange={(next) => {
           setBlocks(next as Block[])
           setDirty(true)

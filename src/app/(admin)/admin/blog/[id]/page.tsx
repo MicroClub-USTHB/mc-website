@@ -9,6 +9,7 @@ import { aiMode } from "@/lib/ai"
 import { requireStaff } from "@/lib/auth/session"
 import { asSaved, findPost, listVersions } from "@/lib/blog/store"
 import { formatClubTime } from "@/lib/dates"
+import { imageUploadsEnabled } from "@/lib/media/cloudinary-images"
 
 export const metadata: Metadata = { title: "Edit article" }
 
@@ -37,6 +38,7 @@ export default async function EditPostPage({ params }: PageProps<"/admin/blog/[i
         hasPending={Boolean(stored.pending)}
         slugLocked={post.slugLocked ?? false}
         ai={aiMode() !== "off"}
+        uploads={imageUploadsEnabled()}
         seo={{
           slug: post.slug.startsWith("untitled-article") ? "" : post.slug,
           seoTitle: post.seoTitle ?? "",

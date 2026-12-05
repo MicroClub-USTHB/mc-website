@@ -6,6 +6,7 @@ import { BlockNoteView } from "@blocknote/mantine"
 import { useCreateBlockNote } from "@blocknote/react"
 import "@blocknote/mantine/style.css"
 
+import { uploadImage } from "@/components/admin/media/upload-image"
 import { BLOCK_TYPES, type Block } from "@/lib/blog/schema"
 
 /** Only the blocks the website draws. */
@@ -22,13 +23,17 @@ function isAdminDark() {
 /** BlockNote (Notion-like: drag handles and a `/` menu), in the mcoli-ui colors. */
 export default function BlogEditor({
   initial,
+  uploads,
   onChange,
 }: {
   initial: Block[]
+  /** Whether pictures can be uploaded; otherwise they are given by address. */
+  uploads: boolean
   onChange: (blocks: unknown) => void
 }) {
   const editor = useCreateBlockNote({
     schema,
+    uploadFile: uploads ? uploadImage : undefined,
     initialContent: initial.length
       ? (initial as PartialBlock<typeof schema.blockSchema>[])
       : undefined,
