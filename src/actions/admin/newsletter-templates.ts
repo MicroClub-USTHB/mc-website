@@ -8,8 +8,10 @@ import { adminRoutes, newsletterRoute } from "@/config/admin"
 import { requireStaff } from "@/lib/auth/session"
 import { sendEmail } from "@/lib/email"
 import { rewriteHtml, writeDraft } from "@/lib/newsletter/ai"
+import { createCampaign, hasActiveCampaign, setCampaignStatus } from "@/lib/newsletter/campaigns"
 import { buildDraft, PROMPT_LIMIT } from "@/lib/newsletter/draft"
 import { renderNewsletterHtml } from "@/lib/newsletter/render"
+import { parseSubject, withUnsubscribe } from "@/lib/newsletter/send-rules"
 import { isPresetId, PRESETS } from "@/lib/newsletter/presets"
 import {
   parseTemplateContent,
@@ -194,7 +196,7 @@ export async function sendNewsletterTest(id: string, content: unknown) {
       from,
       to: author.email,
       subject: `[Test] ${template.name}`,
-      html: await renderNewsletterHtml(parsed),
+      html: withUnsubscribe(await renderNewsletterHtml(parsed), "#"),
       text: `Test of the newsletter "${template.name}". Open it in an HTML email app.`,
     })
   } catch (error) {
@@ -202,4 +204,35 @@ export async function sendNewsletterTest(id: string, content: unknown) {
     return { ok: false as const, message: "The test email could not be sent." }
   }
   return { ok: true as const }
+}
+
+/** "Send" form: queues the saved newsletter for every subscriber. */
+export async function sendNewsletter(
+  id: string,
+  _previous: { error?: string },
+  formData: FormData,
+): Promise<{ error?: string }> {
+  const author = await requireNewsletter()
+  const subject = parseSubject(formData.get("subject"))
+  if (!subject) return { error: "Write a subject." }
+  if (formData.get("confirm") !== "on") return { error: "Tick the box to confirm." }
+  try {
+    const template = await findTemplate(id)
+    if (!template) return { error: "This newsletter no longer exists." }
+    if (await hasActiveCampaign(id)) return { error: "This newsletter is already being sent." }
+    const html = await renderNewsletterHtml(template.content)
+    await createCampaign({ templateId: id, subject, html, author })
+  } catch (error) {
+    console.error("Newsletter: queueing failed", error)
+    return { error: "The newsletter could not be queued. Check the history before trying again." }
+  }
+  revalidatePath(adminRoutes.campaigns)
+  redirect(adminRoutes.campaigns)
+}
+
+export async function changeCampaign(id: string, status: "paused" | "sending" | "cancelled") {
+  await requireNewsletter()
+  if (!["paused", "sending", "cancelled"].includes(status)) return
+  await setCampaignStatus(id, status)
+  revalidatePath(adminRoutes.campaigns)
 }
