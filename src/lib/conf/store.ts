@@ -110,7 +110,15 @@ export class ConfInviteError extends Error {}
 
 /** Invites a VIP: saves them unconfirmed with a fresh invitation link, then emails it. */
 export async function inviteVip(
-  guest: { firstName: string; lastName: string; email: string; organization: string; role: string },
+  guest: {
+    firstName: string
+    lastName: string
+    email: string
+    organization: string
+    role: string
+    linkedin?: string
+    github?: string
+  },
   actor: Actor,
 ) {
   await connectToDatabase()
@@ -200,12 +208,15 @@ export async function confirmInvite(token: string, details: ConfDetails) {
   return { badgeToken: guest.badgeToken, emailed }
 }
 
-/** The team fills in a VIP's details and sends their badge directly, without the invitation. */
-export async function confirmVipDirectly(id: string, values: ConfDetails) {
+/**
+ * Sends a VIP's badge directly, with the details the team entered at the invitation (no phone or
+ * email shared on it), without waiting for the guest; their invitation link stops working.
+ */
+export async function confirmVipDirectly(id: string) {
   await connectToDatabase()
   const guest = await ConfRegistrationModel.findOneAndUpdate(
     { _id: id, badge: "vip", confirmedAt: { $exists: false } },
-    { $set: { ...values, confirmedAt: new Date() }, $unset: { "invite.tokenHash": 1 } },
+    { $set: { confirmedAt: new Date() }, $unset: { "invite.tokenHash": 1 } },
     { new: true },
   ).lean()
   if (!guest) throw new ConfInviteError("This guest has already confirmed.")
