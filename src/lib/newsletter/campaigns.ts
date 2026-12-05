@@ -85,7 +85,14 @@ export async function listCampaigns() {
     { $match: { campaignId: { $in: campaigns.map(({ _id }) => _id) } } },
     { $group: { _id: { campaignId: "$campaignId", status: "$status" }, count: { $sum: 1 } } },
   ])
-  return campaigns.map((campaign) => {
+  const failures = await Promise.all(
+    campaigns.map(({ _id }) =>
+      DeliveryModel.find({ campaignId: _id, status: "failed" }, { email: 1, error: 1 })
+        .limit(50)
+        .lean(),
+    ),
+  )
+  return campaigns.map((campaign, index) => {
     const of = (status: string) =>
       counts.find(
         (entry) => entry._id.campaignId.equals(campaign._id) && entry._id.status === status,
@@ -103,6 +110,7 @@ export async function listCampaigns() {
       status: campaign.status,
       createdBy: campaign.createdByName,
       createdAt: campaign.createdAt,
+      failures: failures[index].map(({ email, error }) => ({ email, error: error ?? "" })),
       scheduledAt: campaign.status === "scheduled" ? campaign.scheduledAt : undefined,
       sent,
       failed,

@@ -57,6 +57,18 @@ export default async function CampaignsPage() {
                 {campaign.scheduledAt &&
                   ` · starts ${formatClubTime(campaign.scheduledAt, "d MMM yyyy, HH:mm")}`}
               </p>
+              {campaign.failures.length > 0 && (
+                <details className="paragraph-sm">
+                  <summary className="cursor-pointer text-destructive">Failed addresses</summary>
+                  <ul className="mt-2 space-y-1 text-muted-foreground">
+                    {campaign.failures.map((failure) => (
+                      <li key={failure.email}>
+                        {failure.email}: {failure.error}
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              )}
               <CampaignActions id={campaign.id} status={campaign.status} />
             </li>
           ))}
