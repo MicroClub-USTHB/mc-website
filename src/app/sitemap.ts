@@ -1,12 +1,25 @@
 import type { MetadataRoute } from "next"
 
 import { siteConfig, siteRoutes } from "@/config/site"
+import { listPublished } from "@/lib/blog/store"
 import { areRegistrationsOpen } from "@/lib/registrations/window"
 
 /** Regenerated every hour: the registrations page is listed only while it accepts members. */
 export const revalidate = 3600
 
-export default function sitemap(): MetadataRoute.Sitemap {
+/** The published articles, or none when the database cannot be reached (as during the build). */
+async function articles(): Promise<MetadataRoute.Sitemap> {
+  try {
+    return (await listPublished()).map((post) => ({
+      url: `${siteConfig.url}${siteRoutes.blogs}/${post.slug}`,
+      lastModified: post.updatedAt,
+    }))
+  } catch {
+    return []
+  }
+}
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     { url: siteConfig.url, changeFrequency: "monthly", priority: 1 },
     // A 404 outside the registrations window: listed only while it is open.
@@ -19,5 +32,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
           },
         ]
       : []),
+    { url: `${siteConfig.url}${siteRoutes.blogs}`, changeFrequency: "weekly", priority: 0.7 },
+    ...(await articles()),
   ]
 }
