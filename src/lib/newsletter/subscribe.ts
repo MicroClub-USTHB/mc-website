@@ -23,3 +23,13 @@ export async function subscribe(email: string, source: SubscriberSource) {
     { upsert: true },
   )
 }
+
+/** Unsubscribes the owner of an unsubscribe link. Says whether the link is a known one. */
+export async function unsubscribe(token: string) {
+  await connectToDatabase()
+  const result = await SubscriberModel.updateOne(
+    { unsubscribeToken: token },
+    { status: "unsubscribed" },
+  )
+  return result.matchedCount === 1
+}
