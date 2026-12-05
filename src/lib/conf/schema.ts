@@ -64,9 +64,11 @@ export const confRegistrationSchema = z.object({
   phone: z
     .string()
     .trim()
+    .min(1, "Please enter your phone number.")
     .max(30, "This number is too long.")
+    .refine((value) => /^[\d\s().+-]+$/.test(value), "Only digits, spaces and dashes are allowed.")
     .refine(
-      (value) => value === "" || /^\+?\d{8,15}$/.test(normalizeConfPhone(value)),
+      (value) => /^\+?\d{8,15}$/.test(normalizeConfPhone(value)),
       "Please enter a valid phone number.",
     ),
   linkedin: z
@@ -111,11 +113,11 @@ export function normalizeConfDetails(values: ConfRegistrationValues) {
     lastName: values.lastName,
     organization: values.organization,
     role: values.role,
-    phone: values.phone ? normalizeConfPhone(values.phone) : undefined,
+    phone: normalizeConfPhone(values.phone),
     linkedin: values.linkedin.trim() ? linkedinHandle(values.linkedin) : undefined,
     github: values.github.trim() ? githubHandle(values.github) : undefined,
     showEmail: values.showEmail,
-    showPhone: values.showPhone && Boolean(values.phone),
+    showPhone: values.showPhone,
   }
 }
 

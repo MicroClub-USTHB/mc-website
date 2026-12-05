@@ -96,7 +96,6 @@ run(async () => {
     const firstName = FIRST_NAMES[index % FIRST_NAMES.length]
     const lastName = LAST_NAMES[(index * 3) % LAST_NAMES.length]
     const confirmedAt = new Date(now - ((index * 7) % 10) * DAY - index * 60 * 60 * 1000)
-    const hasPhone = index % 3 !== 0
     return {
       edition: CONF_EDITION,
       badge: "attendee",
@@ -105,11 +104,11 @@ run(async () => {
       lastName,
       email: `${slug(firstName)}.${slug(lastName)}.${index + 1}@seed.test`,
       ...ATTENDEES[index % ATTENDEES.length],
-      ...(hasPhone && { phone: `+21355${String(1000000 + index * 7919).slice(-7)}` }),
+      phone: `+21355${String(1000000 + index * 7919).slice(-7)}`,
       ...(index % 2 === 0 && { linkedin: `${slug(firstName)}-${slug(lastName)}` }),
       ...(index % 4 === 0 && { github: `${slug(firstName)}${index}` }),
       showEmail: index % 5 !== 0,
-      showPhone: hasPhone && index % 2 === 0,
+      showPhone: index % 2 === 0,
       badgeToken: token(),
       confirmedAt,
       badgeEmail: { sentAt: confirmedAt },

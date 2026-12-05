@@ -53,7 +53,6 @@ const FIELDS: {
     placeholder: "+213 555 12 34 56",
     type: "tel",
     autoComplete: "tel",
-    optional: true,
   },
   {
     field: "organization",
@@ -224,9 +223,7 @@ export function ConfForm({ initial, lockedEmail, action, submitLabel }: ConfForm
         <McCheckbox
           size="md"
           text="Share my phone number"
-          supportText={values.phone ? undefined : "Add a phone number above to share it."}
-          checked={values.showPhone && Boolean(values.phone)}
-          disabled={!values.phone}
+          checked={values.showPhone}
           onCheckedChange={(next) => update("showPhone", next)}
         />
       </fieldset>

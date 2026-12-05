@@ -16,6 +16,7 @@ const valid = {
   email: "Cerine@Example.com",
   organization: "USTHB",
   role: "Student",
+  phone: "0555 12 34 56",
 }
 
 describe("handles", () => {
@@ -46,18 +47,24 @@ describe("confRegistrationSchema", () => {
     expect(confRegistrationSchema.safeParse(valid).success).toBe(true)
   })
 
+  it("requires a phone number", () => {
+    const result = confRegistrationSchema.safeParse({ ...valid, phone: " " })
+    expect(result.success).toBe(false)
+  })
+
   it.each([
     ["github", "not a/user"],
     ["github", "-octocat"],
     ["linkedin", "https://evil.example.com/x"],
     ["phone", "12"],
+    ["phone", "0555 12 34 5a"],
     ["email", "nope"],
   ])("refuses an invalid %s", (field, value) => {
     const result = confRegistrationSchema.safeParse({ ...valid, [field]: value })
     expect(result.success).toBe(false)
   })
 
-  it("stores handles, a lowercased email and hides an empty phone", () => {
+  it("stores handles, a lowercased email and a normalized phone", () => {
     const values = confRegistrationSchema.parse({
       ...valid,
       github: "https://github.com/octocat",
@@ -68,8 +75,8 @@ describe("confRegistrationSchema", () => {
       email: "cerine@example.com",
       github: "octocat",
       linkedin: "cerine-foufa",
-      phone: undefined,
-      showPhone: false,
+      phone: "+213555123456",
+      showPhone: true,
     })
   })
 })
