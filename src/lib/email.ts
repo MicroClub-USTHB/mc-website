@@ -137,7 +137,8 @@ export async function sendEmail(message: EmailMessage) {
 
   const { error } = await new Resend(apiKey).emails.send({
     ...message,
-    attachments: [LOGO_ATTACHMENT],
+    // The logo is attached only for the layouts that reference it (`renderEmail`).
+    attachments: message.html.includes(`cid:${LOGO_CID}`) ? [LOGO_ATTACHMENT] : [],
   })
   if (error) throw new Error(`${error.name}: ${error.message}`)
 }
