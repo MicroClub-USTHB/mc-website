@@ -13,6 +13,7 @@ import { siteRoutes } from "@/config/site"
 import {
   CONF_HONEYPOT_FIELD,
   confErrors,
+  confInviteSchema,
   confRegistrationSchema,
   type ConfErrors,
   type ConfField,
@@ -24,6 +25,8 @@ type ConfFormProps = {
   initial: ConfRegistrationValues
   /** VIP invitation: the email is the invited one and cannot change. */
   lockedEmail?: string
+  /** VIP invitation: the phone number is optional. */
+  phoneOptional?: boolean
   action: (formData: FormData) => Promise<ConfResult>
   submitLabel: string
 }
@@ -80,7 +83,14 @@ const FIELDS: {
  * what your badge's QR code shares. Checked in the browser on submit (then field by field), and
  * again by the Server Action. Once saved, it gives way to the badge download.
  */
-export function ConfForm({ initial, lockedEmail, action, submitLabel }: ConfFormProps) {
+export function ConfForm({
+  initial,
+  lockedEmail,
+  phoneOptional = false,
+  action,
+  submitLabel,
+}: ConfFormProps) {
+  const schema = phoneOptional ? confInviteSchema : confRegistrationSchema
   const [values, setValues] = useState(initial)
   const [errors, setErrors] = useState<ConfErrors>({})
   const [checked, setChecked] = useState(false)
@@ -90,7 +100,7 @@ export function ConfForm({ initial, lockedEmail, action, submitLabel }: ConfForm
   const { showError, showWarning } = useFeedbackModal()
 
   function validate(next: ConfRegistrationValues) {
-    const result = confRegistrationSchema.safeParse(next)
+    const result = schema.safeParse(next)
     const found = result.success ? {} : confErrors(result.error.issues)
     setErrors(found)
     return found
@@ -192,7 +202,9 @@ export function ConfForm({ initial, lockedEmail, action, submitLabel }: ConfForm
               key={field}
               id={`conf-${field}`}
               type={type ?? "text"}
-              label={optional ? `${label} (optional)` : label}
+              label={
+                optional || (field === "phone" && phoneOptional) ? `${label} (optional)` : label
+              }
               placeholder={placeholder}
               autoComplete={autoComplete}
               value={locked ? lockedEmail : values[field]}
@@ -223,7 +235,9 @@ export function ConfForm({ initial, lockedEmail, action, submitLabel }: ConfForm
         <McCheckbox
           size="md"
           text="Share my phone number"
-          checked={values.showPhone}
+          supportText={values.phone ? undefined : "Add a phone number above to share it."}
+          checked={values.showPhone && Boolean(values.phone)}
+          disabled={!values.phone}
           onCheckedChange={(next) => update("showPhone", next)}
         />
       </fieldset>

@@ -53,6 +53,7 @@ export default async function ConfInvitePage({ params }: PageProps<"/mc-conf/inv
           showEmail: false,
         }}
         lockedEmail={guest.email}
+        phoneOptional
         action={confirmConfInvite.bind(null, token)}
         submitLabel="CONFIRM"
       />

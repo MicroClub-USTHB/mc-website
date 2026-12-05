@@ -50,6 +50,26 @@ export function normalizeConfPhone(value: string) {
   return digits
 }
 
+/**
+ * A phone number with its `+` and country code, or typed the Algerian way. Required on the public
+ * form (contact on the day, entrance check), optional for invited VIPs.
+ */
+function phoneNumber(required: boolean) {
+  return z
+    .string()
+    .trim()
+    .max(30, "This number is too long.")
+    .refine((value) => !required || value !== "", "Please enter your phone number.")
+    .refine(
+      (value) => value === "" || /^[\d\s().+-]+$/.test(value),
+      "Only digits, spaces and dashes are allowed.",
+    )
+    .refine(
+      (value) => value === "" || /^\+?\d{8,15}$/.test(normalizeConfPhone(value)),
+      "Please enter a valid phone number.",
+    )
+}
+
 export const confRegistrationSchema = z.object({
   firstName: required("first name", 60),
   lastName: required("last name", 60),
@@ -61,16 +81,7 @@ export const confRegistrationSchema = z.object({
     .pipe(z.email("Please enter a valid email.")),
   organization: required("school or company"),
   role: required("role", 80),
-  phone: z
-    .string()
-    .trim()
-    .min(1, "Please enter your phone number.")
-    .max(30, "This number is too long.")
-    .refine((value) => /^[\d\s().+-]+$/.test(value), "Only digits, spaces and dashes are allowed.")
-    .refine(
-      (value) => /^\+?\d{8,15}$/.test(normalizeConfPhone(value)),
-      "Please enter a valid phone number.",
-    ),
+  phone: phoneNumber(true),
   linkedin: z
     .string()
     .max(200, "This link is too long.")
@@ -88,6 +99,9 @@ export const confRegistrationSchema = z.object({
   showEmail: z.boolean(),
   showPhone: z.boolean(),
 })
+
+/** The VIP invitation form: the same, the phone optional. */
+export const confInviteSchema = confRegistrationSchema.extend({ phone: phoneNumber(false) })
 
 export type ConfRegistrationValues = z.infer<typeof confRegistrationSchema>
 export type ConfField = keyof ConfRegistrationValues
@@ -113,11 +127,11 @@ export function normalizeConfDetails(values: ConfRegistrationValues) {
     lastName: values.lastName,
     organization: values.organization,
     role: values.role,
-    phone: normalizeConfPhone(values.phone),
+    phone: values.phone ? normalizeConfPhone(values.phone) : undefined,
     linkedin: values.linkedin.trim() ? linkedinHandle(values.linkedin) : undefined,
     github: values.github.trim() ? githubHandle(values.github) : undefined,
     showEmail: values.showEmail,
-    showPhone: values.showPhone,
+    showPhone: values.showPhone && Boolean(values.phone),
   }
 }
 

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import {
   EMPTY_CONF_VALUES,
+  confInviteSchema,
   confRegistrationSchema,
   githubHandle,
   linkedinHandle,
@@ -62,6 +63,16 @@ describe("confRegistrationSchema", () => {
   ])("refuses an invalid %s", (field, value) => {
     const result = confRegistrationSchema.safeParse({ ...valid, [field]: value })
     expect(result.success).toBe(false)
+  })
+
+  it("lets an invited VIP leave the phone empty, not invalid", () => {
+    expect(confInviteSchema.safeParse({ ...valid, phone: "" }).success).toBe(true)
+    expect(confInviteSchema.safeParse({ ...valid, phone: "12" }).success).toBe(false)
+  })
+
+  it("hides an empty phone", () => {
+    const values = confInviteSchema.parse({ ...valid, phone: "", showPhone: true })
+    expect(normalizeConfValues(values)).toMatchObject({ phone: undefined, showPhone: false })
   })
 
   it("stores handles, a lowercased email and a normalized phone", () => {

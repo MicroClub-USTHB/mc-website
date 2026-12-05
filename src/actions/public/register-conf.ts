@@ -5,6 +5,7 @@ import { headers } from "next/headers"
 import {
   CONF_HONEYPOT_FIELD,
   confErrors,
+  confInviteSchema,
   confRegistrationSchema,
   normalizeConfDetails,
   normalizeConfValues,
@@ -37,9 +38,11 @@ export type ConfResult =
 const IP_RATE_LIMIT = { limit: 30, windowMs: 60 * 60 * 1000 }
 const EMAIL_RATE_LIMIT = { limit: 5, windowMs: 60 * 60 * 1000 }
 
-function parse(formData: FormData) {
+/** The form's `values` JSON, or `null` when it is not JSON (then checked by a schema). */
+function readValues(formData: FormData): Record<string, unknown> | null {
   try {
-    return confRegistrationSchema.safeParse(JSON.parse(String(formData.get("values"))))
+    const values: unknown = JSON.parse(String(formData.get("values")))
+    return values && typeof values === "object" ? (values as Record<string, unknown>) : null
   } catch {
     return null
   }
@@ -66,8 +69,9 @@ export async function registerConf(formData: FormData): Promise<ConfResult> {
   }
   if (!isConfOpen()) return { status: "error" }
 
-  const parsed = parse(formData)
-  if (!parsed) return { status: "error" }
+  const raw = readValues(formData)
+  if (!raw) return { status: "error" }
+  const parsed = confRegistrationSchema.safeParse(raw)
   if (!parsed.success) return { status: "invalid", errors: confErrors(parsed.error.issues) }
 
   const values = normalizeConfValues(parsed.data)
@@ -88,14 +92,14 @@ export async function registerConf(formData: FormData): Promise<ConfResult> {
  * email stays the invited one. Works outside the public registrations window.
  */
 export async function confirmConfInvite(token: string, formData: FormData): Promise<ConfResult> {
-  const parsed = parse(formData)
-  if (!parsed) return { status: "error" }
+  const raw = readValues(formData)
+  if (!raw) return { status: "error" }
 
   try {
     const guest = await findInvite(token)
     if (!guest) return { status: "expired" }
     // The email field is locked to the invited one: validate the rest against it.
-    const checked = confRegistrationSchema.safeParse({ ...parsed.data, email: guest.email })
+    const checked = confInviteSchema.safeParse({ ...raw, email: guest.email })
     if (!checked.success) return { status: "invalid", errors: confErrors(checked.error.issues) }
     if (await rateLimited("conf-invite", guest.email)) return { status: "rate-limited" }
 
