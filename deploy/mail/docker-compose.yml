@@ -1,0 +1,25 @@
+# Send-only mail server for the newsletter, for the VPS. See docs/newsletter-mail-server.md.
+# No port is published: only containers on the same network can hand it mail.
+services:
+  mail:
+    image: boky/postfix:v5.2.1
+    restart: unless-stopped
+    hostname: mail.microclub.info
+    environment:
+      ALLOWED_SENDER_DOMAINS: news.microclub.info
+      POSTFIX_myhostname: mail.microclub.info
+      DKIM_AUTOGENERATE: "true"
+      DKIM_SELECTOR: mail
+    volumes:
+      - dkim-keys:/etc/opendkim/keys
+      - mail-queue:/var/spool/postfix
+    networks:
+      - newsletter
+
+volumes:
+  dkim-keys:
+  mail-queue:
+
+networks:
+  newsletter:
+    name: newsletter
