@@ -224,6 +224,7 @@ export function PostForm({
       <BlogEditor
         initial={initial.blocks}
         uploads={uploads}
+        ai={ai}
         onChange={(next) => {
           setBlocks(next as Block[])
           setDirty(true)

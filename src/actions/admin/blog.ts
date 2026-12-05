@@ -6,7 +6,7 @@ import { redirect } from "next/navigation"
 import { adminRoutes, blogPostRoute } from "@/config/admin"
 import { aiMode } from "@/lib/ai"
 import { requireStaff } from "@/lib/auth/session"
-import { writeArticle, writeSeo } from "@/lib/blog/ai"
+import { PARAGRAPH_TASKS, rewriteParagraph, writeArticle, writeSeo } from "@/lib/blog/ai"
 import { draftBlocks } from "@/lib/blog/ai-answer"
 import { fetchMediumArticles } from "@/lib/blog/medium-feed"
 import { blocksSchema, plainText, postDetailsSchema } from "@/lib/blog/schema"
@@ -156,5 +156,21 @@ export async function copyPictures(): Promise<{ message?: string; error?: string
   } catch (error) {
     console.error("Blog: copying pictures failed", error)
     return { error: "The pictures could not be copied." }
+  }
+}
+
+export async function rewriteBlogParagraph(text: string, task: string) {
+  const user = await requireBlog()
+  const input = String(text).trim()
+  if (!input || input.length > 4000 || !Object.hasOwn(PARAGRAPH_TASKS, task)) {
+    return { error: "Place the cursor in a paragraph first." }
+  }
+  if (aiMode() === "off") return { error: "AI is not configured." }
+  if (await tooMany(user.id)) return { error: SLOW_DOWN }
+  try {
+    return { text: await rewriteParagraph(input, task as keyof typeof PARAGRAPH_TASKS) }
+  } catch (error) {
+    console.error("Blog: AI rewrite failed", error)
+    return { error: "The AI could not answer. Try again." }
   }
 }
