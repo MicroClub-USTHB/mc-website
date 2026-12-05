@@ -2,18 +2,25 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 
+import { History } from "@/components/admin/blog/history"
 import { PostForm } from "@/components/admin/blog/post-form"
 import { adminRoutes } from "@/config/admin"
 import { aiMode } from "@/lib/ai"
 import { requireStaff } from "@/lib/auth/session"
-import { findPost } from "@/lib/blog/store"
+import { asSaved, findPost, listVersions } from "@/lib/blog/store"
+import { formatClubTime } from "@/lib/dates"
 
 export const metadata: Metadata = { title: "Edit article" }
 
 export default async function EditPostPage({ params }: PageProps<"/admin/blog/[id]">) {
   await requireStaff({ permissions: { blog: ["manage"] } })
-  const post = await findPost((await params).id)
-  if (!post) notFound()
+  const stored = await findPost((await params).id)
+  if (!stored) notFound()
+  const post = asSaved(stored)
+  const versions = (await listVersions(post.id)).map((version) => ({
+    id: version.id,
+    label: `${formatClubTime(version.createdAt, "d MMM yyyy, HH:mm:ss")} · ${version.authorName}`,
+  }))
 
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 px-4 py-8 sm:px-8">
@@ -27,6 +34,7 @@ export default async function EditPostPage({ params }: PageProps<"/admin/blog/[i
         id={post.id}
         slug={post.slug}
         published={post.status === "published"}
+        hasPending={Boolean(stored.pending)}
         slugLocked={post.slugLocked ?? false}
         ai={aiMode() !== "off"}
         seo={{
@@ -47,6 +55,7 @@ export default async function EditPostPage({ params }: PageProps<"/admin/blog/[i
           blocks: JSON.parse(JSON.stringify(post.blocks)),
         }}
       />
+      <History id={post.id} versions={versions} />
     </div>
   )
 }

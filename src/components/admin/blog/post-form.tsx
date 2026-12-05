@@ -2,9 +2,9 @@
 
 import dynamic from "next/dynamic"
 import Link from "next/link"
-import { useEffect, useState, useTransition } from "react"
+import { useState, useTransition } from "react"
 
-import { generateSeo, publishPost, removePost, updatePost } from "@/actions/admin/blog"
+import { changePublication, generateSeo, removePost, updatePost } from "@/actions/admin/blog"
 import { SeoPanel, splitList, type SeoValues } from "@/components/admin/blog/seo-panel"
 import {
   McAlertDialog,
@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/mc-alert-dialog"
 import { McButton } from "@/components/ui/mc-button"
 import { McInput } from "@/components/ui/mc-input"
+import { useLeaveGuard } from "@/components/admin/use-leave-guard"
 import { blogPostRoute } from "@/config/admin"
 import { siteRoutes } from "@/config/site"
 import { POST_LIMITS, type Block } from "@/lib/blog/schema"
@@ -33,6 +34,7 @@ type Props = {
   id: string
   slug: string
   published: boolean
+  hasPending: boolean
   slugLocked: boolean
   ai: boolean
   seo: SeoValues
@@ -46,7 +48,16 @@ type Props = {
   }
 }
 
-export function PostForm({ id, slug, published, slugLocked, ai, seo: stored, initial }: Props) {
+export function PostForm({
+  id,
+  slug,
+  published,
+  hasPending,
+  slugLocked,
+  ai,
+  seo: stored,
+  initial,
+}: Props) {
   const [details, setDetails] = useState({
     title: initial.title,
     excerpt: initial.excerpt,
@@ -63,12 +74,7 @@ export function PostForm({ id, slug, published, slugLocked, ai, seo: stored, ini
   const [confirming, setConfirming] = useState(false)
   const [pending, startTransition] = useTransition()
 
-  useEffect(() => {
-    if (!dirty) return
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault()
-    window.addEventListener("beforeunload", warn)
-    return () => window.removeEventListener("beforeunload", warn)
-  }, [dirty])
+  useLeaveGuard(dirty)
 
   async function save() {
     const { error } = await updatePost(
@@ -76,7 +82,7 @@ export function PostForm({ id, slug, published, slugLocked, ai, seo: stored, ini
       { ...details, ...seo, tags: splitList(details.tags), keywords: splitList(seo.keywords) },
       blocks,
     )
-    setMessage(error ?? "Saved.")
+    setMessage(error ?? (published ? "Saved. Readers see it once published." : "Saved."))
     if (!error) setDirty(false)
     return !error
   }
@@ -117,19 +123,52 @@ export function PostForm({ id, slug, published, slugLocked, ai, seo: stored, ini
         >
           Save
         </McButton>
-        <McButton
-          variant="secondary"
-          disabled={pending}
-          onClick={() =>
-            startTransition(async () => {
-              if (!published && !(await save())) return
-              await publishPost(id, !published)
-              setMessage(published ? "Back to draft." : "Published.")
-            })
-          }
-        >
-          {published ? "Unpublish" : "Save and publish"}
-        </McButton>
+        {(!published || hasPending || dirty) && (
+          <McButton
+            variant="secondary"
+            disabled={pending}
+            onClick={() =>
+              startTransition(async () => {
+                if ((dirty || !published) && !(await save())) return
+                await changePublication(id, "publish")
+                setMessage("Published.")
+              })
+            }
+          >
+            {published ? "Publish changes" : "Save and publish"}
+          </McButton>
+        )}
+        {published && (
+          <McButton
+            variant="tertiary"
+            disabled={pending}
+            onClick={() =>
+              startTransition(async () => {
+                if (dirty && !(await save())) return
+                await changePublication(id, "unpublish")
+                setMessage("Back to draft.")
+              })
+            }
+          >
+            Unpublish
+          </McButton>
+        )}
+        {hasPending && !dirty && (
+          <McButton
+            variant="tertiary"
+            disabled={pending}
+            onClick={() => {
+              if (!window.confirm("Throw away the changes readers have not seen?")) return
+              startTransition(async () => {
+                await changePublication(id, "discard")
+                // The editor holds its own copy: start again from the published one.
+                window.location.reload()
+              })
+            }}
+          >
+            Discard changes
+          </McButton>
+        )}
         <McButton variant="tertiary" disabled={pending} onClick={() => setConfirming(true)}>
           Delete
         </McButton>
