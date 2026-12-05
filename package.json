@@ -11,6 +11,7 @@
     "test": "vitest run",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "newsletter:worker": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/newsletter-worker.ts",
     "db:up": "docker compose up -d mongodb",
     "db:down": "docker compose down",
     "db:seed-registrations": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/seed-registrations.ts",
