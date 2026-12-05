@@ -1,5 +1,5 @@
 # Local MongoDB for the registrations and the admin accounts: `pnpm db:up`, then use
-# MONGODB_URI=mongodb://localhost:27017/microclub?replicaSet=rs0 (see .env.example).
+# MONGODB_URI=mongodb://localhost:27017/mc-website?replicaSet=rs0 (see .env.example).
 # A single-node replica set, like production (Atlas): Better Auth writes users in transactions,
 # which a standalone server does not support. The healthcheck initiates it on first start.
 services:

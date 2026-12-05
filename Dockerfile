@@ -24,7 +24,7 @@ ENV NODE_ENV=production
 # Placeholders, as in CI: the build imports the auth config, which needs them but connects to
 # nothing. Scoped to this command; the real values reach the container at run time.
 RUN corepack enable pnpm && \
-    MONGODB_URI=mongodb://localhost:27017/microclub \
+    MONGODB_URI=mongodb://localhost:27017/mc-website \
     BETTER_AUTH_SECRET=build-placeholder-secret-not-used-to-sign-anything \
     BETTER_AUTH_URL=http://localhost:3000 \
     pnpm build
