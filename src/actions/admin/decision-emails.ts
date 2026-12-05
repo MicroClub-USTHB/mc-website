@@ -24,7 +24,7 @@ async function run(
   const parsed = kind.safeParse(input)
   if (!parsed.success) return { status: "error", message: "Unknown email." }
   try {
-    const result = await send(parsed.data, { id: user.id, name: user.name, email: user.email })
+    const result = await send(parsed.data, { id: user.id, name: user.name })
     revalidatePath(adminRoutes.registrations, "layout")
     return { status: "success", ...result }
   } catch (error) {
