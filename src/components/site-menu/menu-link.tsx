@@ -1,5 +1,7 @@
 "use client"
 
+import Link from "next/link"
+
 import { useMenu } from "@/components/site-menu/menu-context"
 
 /**
@@ -13,22 +15,25 @@ function setFillOrigin(event: React.PointerEvent<HTMLAnchorElement>) {
 }
 
 /**
- * Full-width menu row with a directional primary fill on hover / focus. A real `#section` link
- * for crawlers; on click it closes the menu and jumps to the section while the panel covers it.
+ * Full-width menu row with a directional primary fill on hover / focus. A real link for crawlers:
+ * a `#section` one closes the menu and jumps there while the panel covers it, a page one closes
+ * the menu and navigates.
  */
 export function MenuLink({
   sectionId,
+  page,
   children,
 }: {
-  sectionId: string
   children: React.ReactNode
-}) {
-  const { navigateTo } = useMenu()
+} & ({ sectionId: string; page?: never } | { sectionId?: never; page: string })) {
+  const { navigateTo, close } = useMenu()
+  const Anchor = page ? Link : "a"
 
   return (
-    <a
-      href={`/#${sectionId}`}
-      onClick={(event) => {
+    <Anchor
+      href={page ?? `/#${sectionId}`}
+      onClick={(event: React.MouseEvent) => {
+        if (page) return close()
         event.preventDefault()
         navigateTo(`#${sectionId}`, { immediate: true })
       }}
@@ -43,6 +48,6 @@ export function MenuLink({
       <span className="relative font-heading text-(length:--menu-row-text) leading-tight tracking-[-0.02em] text-foreground uppercase transition-colors duration-150 group-hover:text-primary-foreground group-focus-visible:text-primary-foreground">
         {children}
       </span>
-    </a>
+    </Anchor>
   )
 }

@@ -21,6 +21,8 @@ type MenuContextValue = {
    * Closes the menu and scrolls to `target` (`immediate` jumps instead of smooth scrolling).
    * Away from the landing page it goes there first (`/#section`, or `/` for the top).
    */
+  /** Closes the menu, for links to another page. */
+  close: () => void
   navigateTo: (target: string | number, options?: { immediate?: boolean }) => void
   /** Whether the panel (and the bar over it) uses the dark tokens: the inverse of the section behind the toggle. */
   dark: boolean
@@ -128,6 +130,10 @@ export function MenuProvider({ children }: { children: React.ReactNode }) {
         setDark(!isDominantSectionDark(left + width / 2, toggle.closest("header")))
       }
       setOpen(!open)
+    },
+    close: () => {
+      setOpen(false)
+      lenis?.start()
     },
     navigateTo: (target, { immediate = false } = {}) => {
       setOpen(false)

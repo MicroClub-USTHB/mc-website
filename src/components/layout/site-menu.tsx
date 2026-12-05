@@ -4,7 +4,7 @@ import { MenuLink } from "@/components/site-menu/menu-link"
 import { MenuPanel } from "@/components/site-menu/menu-panel"
 import { PageWordmark } from "@/components/site-menu/page-wordmark"
 import { RegistrationsCorner } from "@/components/site-menu/registrations-corner"
-import { menuLinks, siteConfig } from "@/config/site"
+import { menuLinks, siteConfig, siteRoutes } from "@/config/site"
 import { serverRenderTime } from "@/lib/registrations/window"
 
 /**
@@ -33,6 +33,9 @@ export function SiteMenu() {
               <MenuLink sectionId={link.id}>{link.label}</MenuLink>
             </li>
           ))}
+          <li>
+            <MenuLink page={siteRoutes.blogs}>Blog</MenuLink>
+          </li>
         </ul>
       </MenuPanel>
     </MenuProvider>
