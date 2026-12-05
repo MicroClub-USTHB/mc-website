@@ -38,6 +38,7 @@ export const homeSections = [
   { id: "featured-events", label: "Featured Events" },
   { id: "trusted-by", label: "Trusted By" },
   { id: "community", label: "MC Community" },
+  { id: "latest-articles", label: "From our blog" },
   { id: "contact", label: "Contact Us" },
 ] as const
 

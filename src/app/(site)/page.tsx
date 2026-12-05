@@ -11,6 +11,7 @@ import { Community } from "@/sections/community"
 import { Contact } from "@/sections/contact"
 import { Departments } from "@/sections/departments"
 import { FeaturedEvents } from "@/sections/featured-events"
+import { LatestArticles } from "@/sections/latest-articles"
 import { FeaturedProjects } from "@/sections/featured-projects"
 import { Splash } from "@/components/hero/splash"
 import { Hero } from "@/sections/hero"
@@ -87,6 +88,7 @@ export default function HomePage() {
           {/* Sponsors alone is shorter than the screen: the rest of the page covers with it. */}
           <TrustedBy />
           <Community />
+          <LatestArticles />
           <Contact />
         </SectionStack>
       </SectionStack>
