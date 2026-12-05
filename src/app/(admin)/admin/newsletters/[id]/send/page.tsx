@@ -41,7 +41,12 @@ export default async function SendPage({ params }: PageProps<"/admin/newsletters
             Still to fill in: {placeholders.join(", ")}
           </p>
         )}
-        <SendForm id={id} name={template.name ?? ""} count={count} />
+        <SendForm
+          id={id}
+          name={template.name ?? ""}
+          count={count}
+          blocked={placeholders.length > 0}
+        />
       </div>
       {/* Sandboxed: the email's HTML blocks are never run in the admin's origin. */}
       <iframe

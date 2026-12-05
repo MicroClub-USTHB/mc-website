@@ -11,7 +11,7 @@ import { rewriteHtml, writeDraft } from "@/lib/newsletter/ai"
 import { createCampaign, hasActiveCampaign, setCampaignStatus } from "@/lib/newsletter/campaigns"
 import { buildDraft, PROMPT_LIMIT } from "@/lib/newsletter/draft"
 import { renderNewsletterHtml } from "@/lib/newsletter/render"
-import { parseSubject, withUnsubscribe } from "@/lib/newsletter/send-rules"
+import { findPlaceholders, parseSubject, withUnsubscribe } from "@/lib/newsletter/send-rules"
 import { isPresetId, PRESETS } from "@/lib/newsletter/presets"
 import {
   parseTemplateContent,
@@ -219,6 +219,8 @@ export async function sendNewsletter(
   try {
     const template = await findTemplate(id)
     if (!template) return { error: "This newsletter no longer exists." }
+    const left = findPlaceholders(`${subject} ${JSON.stringify(template.content.blocks)}`)
+    if (left.length > 0) return { error: `Fill in before sending: ${left.join(", ")}` }
     if (await hasActiveCampaign(id)) return { error: "This newsletter is already being sent." }
     const html = await renderNewsletterHtml(template.content)
     await createCampaign({ templateId: id, subject, html, author })

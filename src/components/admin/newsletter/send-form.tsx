@@ -8,7 +8,18 @@ import { McButton } from "@/components/ui/mc-button"
 import { McInput } from "@/components/ui/mc-input"
 import { SUBJECT_LIMIT } from "@/lib/newsletter/send-rules"
 
-export function SendForm({ id, name, count }: { id: string; name: string; count: number }) {
+export function SendForm({
+  id,
+  name,
+  count,
+  blocked,
+}: {
+  id: string
+  name: string
+  count: number
+  /** Something in the email still has to be filled in. */
+  blocked: boolean
+}) {
   const [state, formAction, pending] = useActionState(sendNewsletter.bind(null, id), {})
 
   return (
@@ -30,7 +41,7 @@ export function SendForm({ id, name, count }: { id: string; name: string; count:
         icon="leading"
         iconDefinition={<SendIcon />}
         isLoading={pending}
-        disabled={count === 0}
+        disabled={count === 0 || blocked}
         className="self-start border-0"
       >
         Send newsletter
