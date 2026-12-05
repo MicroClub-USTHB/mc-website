@@ -6,6 +6,10 @@ import mjml2html from "mjml"
 
 import { adminRoutes, newsletterRoute } from "@/config/admin"
 import { requireStaff } from "@/lib/auth/session"
+import { sendEmail } from "@/lib/email"
+import { rewriteHtml, writeDraft } from "@/lib/newsletter/ai"
+import { buildDraft, PROMPT_LIMIT } from "@/lib/newsletter/draft"
+import { renderNewsletterHtml } from "@/lib/newsletter/render"
 import { isPresetId, PRESETS } from "@/lib/newsletter/presets"
 import {
   parseTemplateContent,
@@ -14,19 +18,28 @@ import {
 } from "@/lib/newsletter/template-schema"
 import {
   createTemplate,
+  deleteTemplate,
   findTemplate,
   findVersionContent,
   listVersions,
   updateTemplate,
 } from "@/lib/newsletter/template-store"
+import { isRateLimited } from "@/lib/rate-limit"
 
 /** MJML is several times longer than the template it comes from. */
 const MJML_LIMIT = TEMPLATE_LIMITS.contentBytes * 4
 
 async function requireNewsletter() {
   const { user } = await requireStaff({ permissions: { newsletter: ["manage"] } })
-  return { id: user.id, name: user.name }
+  return { id: user.id, name: user.name, email: user.email }
 }
+
+/** AI calls and test emails cost money or quota: a limit per staff member. */
+function tooMany(kind: "ai" | "test", userId: string) {
+  return isRateLimited(`newsletter-${kind}:${userId}`, 20, 10 * 60 * 1000)
+}
+
+const SLOW_DOWN = "Too many requests. Try again in a few minutes."
 
 /** "New newsletter" form: copies a preset and opens it in the editor. */
 export async function createNewsletter(formData: FormData) {
@@ -89,4 +102,104 @@ export async function compileNewsletterMjml(mjml: string) {
   if (typeof mjml !== "string" || mjml.length > MJML_LIMIT) throw new Error("Invalid MJML")
   const { html } = await mjml2html(mjml)
   return html
+}
+
+export async function duplicateNewsletter(id: string) {
+  const author = await requireNewsletter()
+  const source = await findTemplate(id)
+  if (!source) return
+  const name = `${source.name} (copy)`.slice(0, TEMPLATE_LIMITS.name)
+  await createTemplate(name, source.content, author)
+  revalidatePath(adminRoutes.newsletters)
+}
+
+export async function deleteNewsletter(id: string) {
+  await requireNewsletter()
+  await deleteTemplate(id)
+  revalidatePath(adminRoutes.newsletters)
+}
+
+/** "Write with AI" form: drafts a newsletter from a description and opens it. */
+export async function generateNewsletter(
+  _previous: { error?: string },
+  formData: FormData,
+): Promise<{ error?: string; prompt?: string }> {
+  const author = await requireNewsletter()
+  const value = formData.get("prompt")
+  const prompt = typeof value === "string" ? value.trim() : ""
+  if (!prompt || prompt.length > PROMPT_LIMIT) {
+    return { error: `Describe the newsletter in 1 to ${PROMPT_LIMIT} characters.`, prompt }
+  }
+  if (await tooMany("ai", author.id)) return { error: SLOW_DOWN, prompt }
+
+  let id: string
+  try {
+    const draft = await writeDraft(prompt)
+    id = (await createTemplate(draft.title, buildDraft(draft), author)).id
+  } catch (error) {
+    console.error("Newsletter: AI draft failed", error)
+    return { error: "The AI could not write this draft. Try again.", prompt }
+  }
+  revalidatePath(adminRoutes.newsletters)
+  redirect(newsletterRoute(id))
+}
+
+const REWRITE_TASKS: Record<string, string> = {
+  shorten: "Make it shorter.",
+  expand: "Make it a bit longer, without new facts.",
+  friendlier: "Make it friendlier.",
+  formal: "Make it more formal.",
+  fixGrammar: "Fix grammar and spelling only.",
+}
+
+/** "Rewrite with AI" on a paragraph. */
+export async function rewriteNewsletterText(input: {
+  html: string
+  preset: string | null
+  language: string | null
+  instruction: string | null
+}) {
+  const author = await requireNewsletter()
+  const { html, preset, language, instruction } = input
+  const task = [
+    preset === "translate" ? `Translate it to ${language}.` : REWRITE_TASKS[preset ?? ""],
+    instruction?.slice(0, 500),
+  ]
+    .filter(Boolean)
+    .join(" ")
+  if (typeof html !== "string" || !html || html.length > 20_000 || !task) {
+    return { ok: false as const, message: "Nothing to rewrite." }
+  }
+  if (await tooMany("ai", author.id)) return { ok: false as const, message: SLOW_DOWN }
+  try {
+    return { ok: true as const, html: await rewriteHtml(html, task) }
+  } catch (error) {
+    console.error("Newsletter: AI rewrite failed", error)
+    return { ok: false as const, message: "The AI could not rewrite this. Try again." }
+  }
+}
+
+/** Sends the template to the signed-in staff member only. */
+export async function sendNewsletterTest(id: string, content: unknown) {
+  const author = await requireNewsletter()
+  const parsed = parseTemplateContent(content)
+  const template = await findTemplate(id)
+  if (!parsed || !template) return { ok: false as const, message: "This template is not valid." }
+  if (await tooMany("test", author.id)) return { ok: false as const, message: SLOW_DOWN }
+
+  const from = process.env.NEWSLETTER_FROM_EMAIL || process.env.AUTH_FROM_EMAIL
+  if (!from) return { ok: false as const, message: "NEWSLETTER_FROM_EMAIL is missing." }
+  try {
+    await sendEmail({
+      from,
+      to: author.email,
+      subject: `[Test] ${template.name}`,
+      html: await renderNewsletterHtml(parsed),
+      text: `Test of the newsletter "${template.name}". Open it in an HTML email app.`,
+    })
+  } catch (error) {
+    console.error("Newsletter: test email failed", error)
+    return { ok: false as const, message: "The test email could not be sent." }
+  }
+  return { ok: true as const }
 }
