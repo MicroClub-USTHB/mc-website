@@ -2,6 +2,7 @@ import "server-only"
 
 import { isValidObjectId } from "mongoose"
 
+import { isMediumImage } from "@/lib/media/rules"
 import { connectToDatabase } from "@/lib/mongodb"
 import { PostModel, VersionModel, type PostDocument } from "@/lib/blog/model"
 import { excerptOf, slugify, type Block, type PostDetails } from "@/lib/blog/schema"
@@ -224,4 +225,59 @@ export async function importArticles(articles: FeedArticle[], authorName: string
     added++
   }
   return added
+}
+
+/** Pictures copied per run: Cloudinary fetches them one at a time. */
+const COPIES_PER_RUN = 40
+
+/**
+ * Moves Medium pictures to our storage, in articles and their waiting changes. Returns how many
+ * were copied and how many are left for another run.
+ */
+export async function copyMediumImages(copy: (url: string) => Promise<string>) {
+  await connectToDatabase()
+  const copies = new Map<string, string>()
+  let left = 0
+  let failed = 0
+
+  async function move(url: string) {
+    if (!isMediumImage(url)) return url
+    const done = copies.get(url)
+    if (done) return done
+    if (copies.size + failed >= COPIES_PER_RUN) {
+      left++
+      return url
+    }
+    try {
+      const next = await copy(url)
+      copies.set(url, next)
+      return next
+    } catch (error) {
+      console.error("Blog: copying a picture failed", url, error)
+      failed++
+      return url
+    }
+  }
+
+  async function moveBlocks(blocks: Block[]) {
+    for (const block of blocks) {
+      if (block.type === "image" && block.props.url) block.props.url = await move(block.props.url)
+      await moveBlocks(block.children ?? [])
+    }
+  }
+
+  for (const post of await PostModel.find().lean()) {
+    await moveBlocks(post.blocks)
+    const coverUrl = await move(post.coverUrl ?? "")
+    if (post.pending) {
+      await moveBlocks(post.pending.blocks)
+      post.pending.details.coverUrl = await move(post.pending.details.coverUrl ?? "")
+    }
+    await PostModel.updateOne(
+      { _id: post._id },
+      { blocks: post.blocks, coverUrl, ...(post.pending && { pending: post.pending }) },
+      { timestamps: false },
+    )
+  }
+  return { copied: copies.size, failed, left }
 }

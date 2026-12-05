@@ -3,6 +3,7 @@ import Link from "next/link"
 
 import { newPost } from "@/actions/admin/blog"
 import { AiArticleForm } from "@/components/admin/blog/ai-article-form"
+import { CopyPictures } from "@/components/admin/blog/copy-pictures"
 import { MediumImport } from "@/components/admin/blog/medium-import"
 import { McBadge } from "@/components/ui/mc-badge"
 import { McButton } from "@/components/ui/mc-button"
@@ -11,6 +12,7 @@ import { aiMode } from "@/lib/ai"
 import { requireStaff } from "@/lib/auth/session"
 import { listPosts } from "@/lib/blog/store"
 import { formatClubTime } from "@/lib/dates"
+import { imageUploadsEnabled } from "@/lib/media/cloudinary-images"
 
 export const metadata: Metadata = { title: "Blog" }
 
@@ -34,6 +36,7 @@ export default async function AdminBlogPage() {
           </McButton>
         </form>
         <MediumImport />
+        {imageUploadsEnabled() && <CopyPictures />}
       </div>
       {ai !== "off" && <AiArticleForm mock={ai === "mock"} />}
       {posts.length === 0 ? (

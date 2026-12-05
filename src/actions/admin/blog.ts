@@ -11,6 +11,7 @@ import { draftBlocks } from "@/lib/blog/ai-answer"
 import { fetchMediumArticles } from "@/lib/blog/medium-feed"
 import { blocksSchema, plainText, postDetailsSchema } from "@/lib/blog/schema"
 import {
+  copyMediumImages,
   createDraft,
   createPost,
   deletePost,
@@ -21,6 +22,7 @@ import {
   savePost,
   unpublishPost,
 } from "@/lib/blog/store"
+import { copyImage } from "@/lib/media/cloudinary-images"
 import { isRateLimited } from "@/lib/rate-limit"
 
 async function requireBlog() {
@@ -140,5 +142,19 @@ export async function importFromMedium(): Promise<{ message?: string; error?: st
   } catch (error) {
     console.error("Blog: Medium import failed", error)
     return { error: "Medium could not be read. Try again later." }
+  }
+}
+
+export async function copyPictures(): Promise<{ message?: string; error?: string }> {
+  await requireBlog()
+  try {
+    const { copied, failed, left } = await copyMediumImages(copyImage)
+    revalidatePath(adminRoutes.blog)
+    return {
+      message: `${copied} pictures copied, ${failed} failed${left ? ", run it again for the rest" : ""}.`,
+    }
+  } catch (error) {
+    console.error("Blog: copying pictures failed", error)
+    return { error: "The pictures could not be copied." }
   }
 }
