@@ -9,6 +9,18 @@ import { emailField, emailParagraph, escapeHtml, renderEmail, sendHrEmail } from
 
 const BADGE_CID = "mc-conf-badge"
 
+/** Fake addresses of the seed data and of local tests (`@seed.test`): never emailed. */
+const FAKE_EMAIL = /\.test$/i
+
+/** Sends through the HR Gmail account, except to fake addresses, only logged. */
+async function send(message: Parameters<typeof sendHrEmail>[0]) {
+  if (FAKE_EMAIL.test(message.to)) {
+    console.info(`MC Conf: "${message.subject}" not sent to the fake address ${message.to}`)
+    return
+  }
+  await sendHrEmail(message)
+}
+
 /** Public links of MC Conf pages, sent by email. */
 export const confLinks = {
   badge: (token: string) => `${siteConfig.url}/mc-conf/badge/${token}`,
@@ -40,7 +52,7 @@ export async function sendBadgeEmail(person: VCardPerson & { to: string; badgeTo
   const download = confLinks.badge(person.badgeToken)
   const shared = sharedFields(person)
 
-  await sendHrEmail({
+  await send({
     to: person.to,
     subject: `Your MC Conf ${CONF_EDITION} badge`,
     html: renderEmail({
@@ -84,7 +96,7 @@ export async function sendInviteEmail(invite: {
   const link = confLinks.invite(invite.token)
   const until = formatClubTime(invite.expiresAt, "EEEE d MMMM yyyy")
 
-  await sendHrEmail({
+  await send({
     to: invite.to,
     subject: `Your invitation to MC Conf ${CONF_EDITION}`,
     html: renderEmail({

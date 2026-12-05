@@ -5,12 +5,13 @@ import { createHash, randomBytes } from "node:crypto"
 import { CONF_EDITION, CONF_INVITE_DAYS } from "@/config/conf"
 import { sendBadgeEmail, sendInviteEmail } from "@/lib/conf/email"
 import { ConfRegistrationModel, type ConfRegistrationDocument } from "@/lib/conf/model"
-import type { normalizeConfValues } from "@/lib/conf/schema"
+import type { normalizeConfDetails, normalizeConfValues } from "@/lib/conf/schema"
 import type { VCardPerson } from "@/lib/conf/vcard"
 import { connectToDatabase } from "@/lib/mongodb"
 
 type Participant = ConfRegistrationDocument & { _id: unknown }
 type ConfValues = ReturnType<typeof normalizeConfValues>
+type ConfDetails = ReturnType<typeof normalizeConfDetails>
 type Actor = { id: string; name: string }
 
 const DAY = 24 * 60 * 60 * 1000
@@ -183,7 +184,7 @@ export async function findInvite(token: string) {
  * Confirms a VIP with their details: the link is used once (marked atomically, so two tabs cannot
  * both confirm), then the badge goes out. The email stays the one invited.
  */
-export async function confirmInvite(token: string, details: Omit<ConfValues, "email">) {
+export async function confirmInvite(token: string, details: ConfDetails) {
   await connectToDatabase()
   const guest = await ConfRegistrationModel.findOneAndUpdate(
     {
@@ -200,7 +201,7 @@ export async function confirmInvite(token: string, details: Omit<ConfValues, "em
 }
 
 /** The team fills in a VIP's details and sends their badge directly, without the invitation. */
-export async function confirmVipDirectly(id: string, values: Omit<ConfValues, "email">) {
+export async function confirmVipDirectly(id: string, values: ConfDetails) {
   await connectToDatabase()
   const guest = await ConfRegistrationModel.findOneAndUpdate(
     { _id: id, badge: "vip", confirmedAt: { $exists: false } },

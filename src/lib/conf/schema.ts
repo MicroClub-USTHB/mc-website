@@ -104,12 +104,11 @@ export const EMPTY_CONF_VALUES: ConfRegistrationValues = {
   showPhone: false,
 }
 
-/** The values as stored: email lowercased, phone normalized, handles instead of links. */
-export function normalizeConfValues(values: ConfRegistrationValues) {
+/** The details as stored, without the email: phone normalized, handles instead of links. */
+export function normalizeConfDetails(values: ConfRegistrationValues) {
   return {
     firstName: values.firstName,
     lastName: values.lastName,
-    email: values.email.toLowerCase(),
     organization: values.organization,
     role: values.role,
     phone: values.phone ? normalizeConfPhone(values.phone) : undefined,
@@ -118,6 +117,11 @@ export function normalizeConfValues(values: ConfRegistrationValues) {
     showEmail: values.showEmail,
     showPhone: values.showPhone && Boolean(values.phone),
   }
+}
+
+/** The values as stored: `normalizeConfDetails` plus the lowercased email. */
+export function normalizeConfValues(values: ConfRegistrationValues) {
+  return { ...normalizeConfDetails(values), email: values.email.toLowerCase() }
 }
 
 /** Every field's first message, keyed by field. */
