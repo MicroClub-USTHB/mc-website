@@ -15,6 +15,7 @@ export const adminRoutes = {
   newsletters: "/admin/newsletters",
   subscribers: "/admin/subscribers",
   campaigns: "/admin/campaigns",
+  blog: "/admin/blog",
 } as const
 
 /** Page of one registration, with the list state (`?q=...`) to return to. */
@@ -40,6 +41,7 @@ export const roleNav: Record<StaffRole, { href: string; label: string }[]> = {
     { href: adminRoutes.newsletters, label: "Newsletters" },
     { href: adminRoutes.subscribers, label: "Subscribers" },
     { href: adminRoutes.campaigns, label: "Sent" },
+    { href: adminRoutes.blog, label: "Blog" },
   ],
   hr: [
     { href: adminRoutes.registrations, label: "Registrations" },
@@ -61,3 +63,7 @@ export type AdminTheme = (typeof ADMIN_THEMES)[number]
 
 /** Cookie keeping each browser's admin theme, read by the admin layout for the first paint. */
 export const ADMIN_THEME_COOKIE = "mc-admin-theme"
+
+export function blogPostRoute(id: string) {
+  return `${adminRoutes.blog}/${id}`
+}

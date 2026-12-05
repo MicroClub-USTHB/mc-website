@@ -13,6 +13,7 @@ export const siteConfig = {
 /** Pages other than the landing page. */
 export const siteRoutes = {
   registrations: "/registrations",
+  blogs: "/blogs",
 } as const
 
 /**

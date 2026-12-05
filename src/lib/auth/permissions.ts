@@ -10,16 +10,18 @@ const statement = {
   session: ["revoke"],
   registration: ["review"],
   newsletter: ["manage"],
+  blog: ["manage"],
 } as const
 
 export const ac = createAccessControl(statement)
 
-/** One role per account. The president manages HR accounts and the newsletter; HR reviews the registrations. */
+/** One role per account. The president manages HR accounts, the newsletter and the blog; HR reviews the registrations. */
 export const roles = {
   president: ac.newRole({
     user: ["create", "list", "get", "ban", "set-password", "delete"],
     session: ["revoke"],
     newsletter: ["manage"],
+    blog: ["manage"],
   }),
   hr: ac.newRole({ registration: ["review"] }),
 }
