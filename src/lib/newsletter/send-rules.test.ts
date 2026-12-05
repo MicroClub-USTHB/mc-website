@@ -4,6 +4,7 @@ import {
   classifyFailure,
   findPlaceholders,
   parseSubject,
+  sendDuration,
   SUBJECT_LIMIT,
   unsubscribeUrl,
   withUnsubscribe,
@@ -55,5 +56,19 @@ describe("classifyFailure", () => {
     [{ code: "ETIMEDOUT", command: "DATA" }, "failed"],
   ])("reads %j as %s", (error, expected) => {
     expect(classifyFailure(error)).toBe(expected)
+  })
+})
+
+describe("sendDuration", () => {
+  it.each([
+    [1, "about 1 minute"],
+    [100, "about 10 minutes"],
+    [10_000, "about 100 days"],
+  ])("estimates %i emails", (count, expected) => {
+    expect(sendDuration(count, 10, 100)).toBe(expected)
+  })
+
+  it("counts hours when the day allows it", () => {
+    expect(sendDuration(3000, 10, 5000)).toBe("about 5 hours")
   })
 })

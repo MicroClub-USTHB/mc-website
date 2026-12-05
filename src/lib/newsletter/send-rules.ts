@@ -56,3 +56,20 @@ export function classifyFailure(error: SmtpFailure) {
   if (responseCode < 500) return "retry"
   return /\b5\.1\.1\b/.test(response ?? "") ? "no-mailbox" : "failed"
 }
+
+export const DEFAULT_PER_MINUTE = 10
+export const DEFAULT_DAILY_LIMIT = 100
+
+export function positiveInt(value: string | undefined, fallback: number) {
+  const number = Number(value)
+  return Number.isInteger(number) && number > 0 ? number : fallback
+}
+
+/** Roughly how long the worker needs for `count` emails. */
+export function sendDuration(count: number, perMinute: number, dailyLimit: number) {
+  const days = Math.ceil(count / Math.min(dailyLimit, perMinute * 60 * 24))
+  if (days > 1) return `about ${days} days`
+  const minutes = Math.max(1, Math.ceil(count / perMinute))
+  if (minutes < 90) return `about ${minutes} minute${minutes > 1 ? "s" : ""}`
+  return `about ${Math.round(minutes / 60)} hours`
+}

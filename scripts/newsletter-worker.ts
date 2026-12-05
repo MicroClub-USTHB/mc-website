@@ -11,22 +11,18 @@ import { setTimeout as sleep } from "node:timers/promises"
 import { processBounces } from "@/lib/newsletter/bounces"
 import { deliverNext, type Send } from "@/lib/newsletter/delivery"
 import { smtpSender } from "@/lib/newsletter/mailer"
+import { DEFAULT_DAILY_LIMIT, DEFAULT_PER_MINUTE, positiveInt } from "@/lib/newsletter/send-rules"
 
 import { assertLocalDatabase } from "./local-database"
 import { run } from "./run"
-
-function positive(value: string | undefined, fallback: number) {
-  const number = Number(value)
-  return Number.isInteger(number) && number > 0 ? number : fallback
-}
 
 const print: Send = async ({ to, subject, unsubscribe }) => {
   console.info(`(not sent) to ${to}: ${subject} | unsubscribe: ${unsubscribe}`)
 }
 
 run(async () => {
-  const perMinute = positive(process.env.NEWSLETTER_PER_MINUTE, 10)
-  const dailyLimit = positive(process.env.NEWSLETTER_DAILY_LIMIT, 100)
+  const perMinute = positiveInt(process.env.NEWSLETTER_PER_MINUTE, DEFAULT_PER_MINUTE)
+  const dailyLimit = positiveInt(process.env.NEWSLETTER_DAILY_LIMIT, DEFAULT_DAILY_LIMIT)
   const siteUrl = process.env.BETTER_AUTH_URL
   const from = process.env.NEWSLETTER_FROM_EMAIL
   if (!siteUrl) throw new Error("BETTER_AUTH_URL is missing")

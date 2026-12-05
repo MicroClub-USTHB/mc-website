@@ -6,7 +6,13 @@ import { SendForm } from "@/components/admin/newsletter/send-form"
 import { newsletterRoute } from "@/config/admin"
 import { requireStaff } from "@/lib/auth/session"
 import { renderNewsletterHtml } from "@/lib/newsletter/render"
-import { findPlaceholders } from "@/lib/newsletter/send-rules"
+import {
+  DEFAULT_DAILY_LIMIT,
+  DEFAULT_PER_MINUTE,
+  findPlaceholders,
+  positiveInt,
+  sendDuration,
+} from "@/lib/newsletter/send-rules"
 import { countSubscribed } from "@/lib/newsletter/subscribers"
 import { findTemplate } from "@/lib/newsletter/template-store"
 
@@ -21,6 +27,9 @@ export default async function SendPage({ params }: PageProps<"/admin/newsletters
     renderNewsletterHtml(template.content),
     countSubscribed(),
   ])
+  const perMinute = positiveInt(process.env.NEWSLETTER_PER_MINUTE, DEFAULT_PER_MINUTE)
+  const dailyLimit = positiveInt(process.env.NEWSLETTER_DAILY_LIMIT, DEFAULT_DAILY_LIMIT)
+  const duration = sendDuration(count, perMinute, dailyLimit)
   const placeholders = findPlaceholders(JSON.stringify(template.content.blocks))
 
   return (
@@ -41,7 +50,11 @@ export default async function SendPage({ params }: PageProps<"/admin/newsletters
             Still to fill in: {placeholders.join(", ")}
           </p>
         )}
+        <p className="rounded-lg border border-border bg-card p-3 paragraph-sm text-card-foreground">
+          {count} subscribers · {duration} to send, at {dailyLimit} emails a day at most.
+        </p>
         <SendForm
+          duration={duration}
           id={id}
           name={template.name ?? ""}
           count={count}
