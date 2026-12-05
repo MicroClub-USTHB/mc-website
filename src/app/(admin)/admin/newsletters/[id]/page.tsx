@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 
+import { AiDesigner } from "@/components/admin/newsletter/ai-designer"
 import { TemplateEditor } from "@/components/admin/newsletter/template-editor"
 import { adminRoutes, newsletterRoute } from "@/config/admin"
 import { imageUploadsEnabled } from "@/lib/media/cloudinary-images"
@@ -35,6 +36,7 @@ export default async function NewsletterEditorPage({
           Send to subscribers (save first)
         </Link>
       </div>
+      {aiMode() !== "off" && <AiDesigner id={id} />}
       <TemplateEditor
         uploads={imageUploadsEnabled()}
         id={id}
