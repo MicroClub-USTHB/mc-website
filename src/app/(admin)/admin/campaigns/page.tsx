@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 
+import { AutoRefresh } from "@/components/admin/newsletter/auto-refresh"
 import { CampaignActions } from "@/components/admin/newsletter/campaign-actions"
 import { McBadge } from "@/components/ui/mc-badge"
 import { requireStaff } from "@/lib/auth/session"
@@ -14,10 +15,13 @@ export default async function CampaignsPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-site flex-col gap-6 px-4 py-12 sm:px-8">
+      {campaigns.some(({ status }) => status === "sending" || status === "scheduled") && (
+        <AutoRefresh />
+      )}
       <div className="flex flex-col gap-2">
         <h1 className="header-md font-heading text-foreground">Sent newsletters</h1>
         <p className="paragraph-md text-muted-foreground">
-          Emails leave slowly, to keep the mail server trusted. Reload to see the progress.
+          Emails leave slowly, to keep the mail server trusted. The progress updates on its own.
         </p>
         {!alive && (
           <p role="alert" className="paragraph-sm text-destructive">
@@ -50,6 +54,8 @@ export default async function CampaignsPage() {
                 {campaign.sent} sent · {campaign.waiting} waiting · {campaign.failed} failed ·{" "}
                 {campaign.skipped} skipped · {campaign.createdBy},{" "}
                 {formatClubTime(campaign.createdAt, "d MMM yyyy, HH:mm")}
+                {campaign.scheduledAt &&
+                  ` · starts ${formatClubTime(campaign.scheduledAt, "d MMM yyyy, HH:mm")}`}
               </p>
               <CampaignActions id={campaign.id} status={campaign.status} />
             </li>
