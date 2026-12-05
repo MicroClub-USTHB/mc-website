@@ -53,7 +53,15 @@ subscribers take about four days.
 Check a message at <https://www.mail-tester.com> before the first campaign, and register the domain
 with Google Postmaster Tools.
 
-## Not handled yet
+## Bounces
 
-Addresses refused while sending are recorded, and unknown mailboxes are unsubscribed. Bounces that
-arrive later by email are not read: look at the mail server's logs.
+Addresses refused while sending are handled at once. Reports that arrive later by email need a
+mailbox the worker can read over IMAP:
+
+1. Create a mailbox, for example `bounces@news.microclub.info`, with any mail host, and point the
+   subdomain's MX record to that host.
+2. Set `NEWSLETTER_BOUNCE_ADDRESS` to it and fill `NEWSLETTER_BOUNCE_IMAP_*` on the worker. The
+   address's domain must be in the mail server's `ALLOWED_SENDER_DOMAINS`.
+
+Every five minutes the worker reads the unread reports and unsubscribes mailboxes that do not
+exist, only for addresses it wrote to in the last seven days.

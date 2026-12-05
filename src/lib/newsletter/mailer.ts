@@ -30,9 +30,12 @@ export function smtpSender(from: string): Send | null {
   return async ({ unsubscribe, ...message }) => {
     // The seed scripts' fake addresses never reach a real server.
     if (message.to.endsWith("@seed.test")) return
+    const bounce = process.env.NEWSLETTER_BOUNCE_ADDRESS
     await transport.sendMail({
       from,
       ...message,
+      // Where delivery reports come back (see `bounces.ts`).
+      ...(bounce && { envelope: { from: bounce, to: message.to } }),
       headers: {
         "List-Unsubscribe": `<${unsubscribe}>`,
         "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",

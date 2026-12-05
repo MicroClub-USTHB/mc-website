@@ -8,6 +8,7 @@
  */
 import { setTimeout as sleep } from "node:timers/promises"
 
+import { processBounces } from "@/lib/newsletter/bounces"
 import { deliverNext, type Send } from "@/lib/newsletter/delivery"
 import { smtpSender } from "@/lib/newsletter/mailer"
 
@@ -43,7 +44,17 @@ run(async () => {
   process.once("SIGTERM", () => (stopping = true))
   process.once("SIGINT", () => (stopping = true))
 
+  let nextBounceCheck = 0
   while (!stopping) {
+    if (Date.now() >= nextBounceCheck) {
+      nextBounceCheck = Date.now() + 5 * 60_000
+      try {
+        const removed = await processBounces()
+        if (removed) console.info(`Unsubscribed ${removed} bounced addresses.`)
+      } catch (error) {
+        console.error("Newsletter bounces:", error)
+      }
+    }
     let pause = 10_000
     try {
       const result = await deliverNext({ send, dailyLimit, siteUrl })
