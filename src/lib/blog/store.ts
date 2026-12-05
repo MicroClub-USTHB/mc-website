@@ -36,6 +36,54 @@ export async function listPublished() {
   return documents.map(toPost)
 }
 
+export const POSTS_PER_PAGE = 9
+
+export async function listPublishedPage(tag: string, page: number) {
+  await connectToDatabase()
+  const where = { status: "published" as const, ...(tag && { tags: tag }) }
+  const [documents, total, tags] = await Promise.all([
+    PostModel.find(where)
+      .sort({ publishedAt: -1 })
+      .skip((page - 1) * POSTS_PER_PAGE)
+      .limit(POSTS_PER_PAGE)
+      .lean(),
+    PostModel.countDocuments(where),
+    PostModel.distinct("tags", { status: "published" }),
+  ])
+  return {
+    posts: documents.map(toPost),
+    pages: Math.max(1, Math.ceil(total / POSTS_PER_PAGE)),
+    tags: (tags as string[]).sort(),
+  }
+}
+
+export async function listLatest(limit: number) {
+  await connectToDatabase()
+  const documents = await PostModel.find({ status: "published" })
+    .sort({ publishedAt: -1 })
+    .limit(limit)
+    .lean()
+  return documents.map(toPost)
+}
+
+/** Articles sharing tags with this one first, then the latest. */
+export async function listRelated(post: { id: string; tags: string[] }, limit = 3) {
+  await connectToDatabase()
+  const others = { status: "published" as const, _id: { $ne: post.id } }
+  const shared = await PostModel.find({ ...others, tags: { $in: post.tags } })
+    .sort({ publishedAt: -1 })
+    .limit(limit)
+    .lean()
+  const rest = await PostModel.find({
+    ...others,
+    _id: { $nin: [post.id, ...shared.map(({ _id }) => _id)] },
+  })
+    .sort({ publishedAt: -1 })
+    .limit(limit - shared.length || 1)
+    .lean()
+  return [...shared, ...rest].slice(0, limit).map(toPost)
+}
+
 export async function findPublished(slug: string) {
   await connectToDatabase()
   const document = await PostModel.findOne({ slug, status: "published" }).lean()
