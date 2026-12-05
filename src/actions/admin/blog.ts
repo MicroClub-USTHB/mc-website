@@ -4,14 +4,70 @@ import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 
 import { adminRoutes, blogPostRoute } from "@/config/admin"
+import { aiMode } from "@/lib/ai"
 import { requireStaff } from "@/lib/auth/session"
+import { writeArticle, writeSeo } from "@/lib/blog/ai"
+import { draftBlocks } from "@/lib/blog/ai-answer"
 import { fetchMediumArticles } from "@/lib/blog/medium-feed"
-import { blocksSchema, postDetailsSchema } from "@/lib/blog/schema"
-import { createPost, deletePost, importArticles, savePost, setPublished } from "@/lib/blog/store"
+import { blocksSchema, plainText, postDetailsSchema } from "@/lib/blog/schema"
+import {
+  createDraft,
+  createPost,
+  deletePost,
+  importArticles,
+  savePost,
+  setPublished,
+} from "@/lib/blog/store"
+import { isRateLimited } from "@/lib/rate-limit"
 
 async function requireBlog() {
   const { user } = await requireStaff({ permissions: { blog: ["manage"] } })
   return user
+}
+
+const SLOW_DOWN = "Too many requests. Try again in a few minutes."
+const PROMPT_LIMIT = 1000
+
+/** AI calls cost quota: a limit per staff member. */
+function tooMany(userId: string) {
+  return isRateLimited(`blog-ai:${userId}`, 20, 10 * 60 * 1000)
+}
+
+export async function generateArticle(
+  _previous: { error?: string; prompt?: string },
+  formData: FormData,
+): Promise<{ error?: string; prompt?: string }> {
+  const user = await requireBlog()
+  const prompt = String(formData.get("prompt") ?? "")
+    .trim()
+    .slice(0, PROMPT_LIMIT)
+  if (!prompt) return { error: "Describe the article first." }
+  if (aiMode() === "off") return { error: "AI is not configured.", prompt }
+  if (await tooMany(user.id)) return { error: SLOW_DOWN, prompt }
+  let id: string
+  try {
+    const draft = await writeArticle(prompt)
+    id = await createDraft({ ...draft, blocks: draftBlocks(draft) }, user.name)
+  } catch (error) {
+    console.error("Blog: AI draft failed", error)
+    return { error: "The AI could not write a draft. Try again.", prompt }
+  }
+  redirect(blogPostRoute(id))
+}
+
+/** SEO values for the article as it is in the editor. Nothing is saved. */
+export async function generateSeo(title: string, blocks: unknown) {
+  const user = await requireBlog()
+  const content = blocksSchema.safeParse(blocks)
+  if (!content.success || !plainText(content.data)) return { error: "Write the article first." }
+  if (aiMode() === "off") return { error: "AI is not configured." }
+  if (await tooMany(user.id)) return { error: SLOW_DOWN }
+  try {
+    return { seo: await writeSeo(String(title).slice(0, 200), plainText(content.data)) }
+  } catch (error) {
+    console.error("Blog: AI SEO failed", error)
+    return { error: "The AI could not answer. Try again." }
+  }
 }
 
 export async function newPost() {
