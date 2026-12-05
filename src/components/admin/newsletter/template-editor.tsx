@@ -15,6 +15,8 @@ import {
   saveNewsletter,
   sendNewsletterTest,
 } from "@/actions/admin/newsletter-templates"
+import { pickImage, uploadImage } from "@/components/admin/media/upload-image"
+import { IMAGE_TYPES } from "@/lib/media/rules"
 import { EMAIL_COLOR } from "@/lib/email-colors"
 import { EMAIL_FONTS } from "@/lib/newsletter/presets"
 
@@ -83,10 +85,12 @@ export function TemplateEditor({
   id,
   testRecipient,
   ai,
+  uploads,
 }: {
   id: string
   testRecipient: string
   ai: boolean
+  uploads: boolean
 }) {
   const containerRef = useRef<HTMLDivElement>(null)
   const [error, setError] = useState<string>()
@@ -117,6 +121,19 @@ export function TemplateEditor({
         render: { compileMjml: compileNewsletterMjml },
         fonts: FONTS,
         ai: ai ? AI : undefined,
+        // Without it, picture fields take an address only.
+        onRequestMedia: uploads
+          ? async (context) => {
+              const file = context?.files?.[0] ?? (await pickImage(IMAGE_TYPES))
+              if (!file) return null
+              try {
+                return { url: await uploadImage(file) }
+              } catch (uploadError) {
+                setError((uploadError as Error).message)
+                return null
+              }
+            }
+          : undefined,
         // Tests go to the signed-in member only (the server decides, whatever is sent here).
         testEmail: {
           allowedRecipients: [testRecipient],
@@ -147,7 +164,7 @@ export function TemplateEditor({
       cancelled = true
       editor?.unmount()
     }
-  }, [id, testRecipient, ai])
+  }, [id, testRecipient, ai, uploads])
 
   return (
     <>

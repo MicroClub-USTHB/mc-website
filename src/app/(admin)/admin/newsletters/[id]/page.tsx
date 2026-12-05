@@ -4,6 +4,7 @@ import { notFound } from "next/navigation"
 
 import { TemplateEditor } from "@/components/admin/newsletter/template-editor"
 import { adminRoutes, newsletterRoute } from "@/config/admin"
+import { imageUploadsEnabled } from "@/lib/media/cloudinary-images"
 import { requireStaff } from "@/lib/auth/session"
 import { aiMode } from "@/lib/newsletter/ai"
 import { findTemplate } from "@/lib/newsletter/template-store"
@@ -34,7 +35,12 @@ export default async function NewsletterEditorPage({
           Send to subscribers (save first)
         </Link>
       </div>
-      <TemplateEditor id={id} testRecipient={user.email} ai={aiMode() !== "off"} />
+      <TemplateEditor
+        uploads={imageUploadsEnabled()}
+        id={id}
+        testRecipient={user.email}
+        ai={aiMode() !== "off"}
+      />
     </div>
   )
 }
