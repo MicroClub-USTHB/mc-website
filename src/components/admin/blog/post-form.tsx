@@ -2,9 +2,10 @@
 
 import dynamic from "next/dynamic"
 import Link from "next/link"
-import { useEffect, useRef, useState, useTransition } from "react"
+import { useEffect, useState, useTransition } from "react"
 
-import { publishPost, removePost, updatePost } from "@/actions/admin/blog"
+import { generateSeo, publishPost, removePost, updatePost } from "@/actions/admin/blog"
+import { SeoPanel, splitList, type SeoValues } from "@/components/admin/blog/seo-panel"
 import {
   McAlertDialog,
   McAlertDialogAction,
@@ -32,6 +33,9 @@ type Props = {
   id: string
   slug: string
   published: boolean
+  slugLocked: boolean
+  ai: boolean
+  seo: SeoValues
   initial: {
     title: string
     excerpt: string
@@ -42,7 +46,7 @@ type Props = {
   }
 }
 
-export function PostForm({ id, slug, published, initial }: Props) {
+export function PostForm({ id, slug, published, slugLocked, ai, seo: stored, initial }: Props) {
   const [details, setDetails] = useState({
     title: initial.title,
     excerpt: initial.excerpt,
@@ -50,7 +54,10 @@ export function PostForm({ id, slug, published, initial }: Props) {
     coverUrl: initial.coverUrl,
     tags: initial.tags.join(", "),
   })
-  const blocks = useRef<unknown>(initial.blocks)
+  const [seo, setSeo] = useState(stored)
+  const [blocks, setBlocks] = useState(initial.blocks)
+  const [generating, setGenerating] = useState(false)
+  const [seoStatus, setSeoStatus] = useState("")
   const [dirty, setDirty] = useState(false)
   const [message, setMessage] = useState("")
   const [confirming, setConfirming] = useState(false)
@@ -64,14 +71,30 @@ export function PostForm({ id, slug, published, initial }: Props) {
   }, [dirty])
 
   async function save() {
-    const tags = details.tags
-      .split(",")
-      .map((tag) => tag.trim())
-      .filter(Boolean)
-    const { error } = await updatePost(id, { ...details, tags }, blocks.current)
+    const { error } = await updatePost(
+      id,
+      { ...details, ...seo, tags: splitList(details.tags), keywords: splitList(seo.keywords) },
+      blocks,
+    )
     setMessage(error ?? "Saved.")
     if (!error) setDirty(false)
     return !error
+  }
+
+  function changeSeo(patch: Partial<SeoValues>) {
+    setSeo((current) => ({ ...current, ...patch }))
+    setDirty(true)
+    setMessage("")
+  }
+
+  async function askSeo() {
+    setGenerating(true)
+    setSeoStatus("")
+    const result = await generateSeo(details.title, blocks)
+    setGenerating(false)
+    if (!result.seo) return setSeoStatus(result.error)
+    changeSeo({ ...result.seo, keywords: result.seo.keywords.join(", ") })
+    setSeoStatus("Written by the AI: check it, then save.")
   }
 
   const field = (name: keyof typeof details) => ({
@@ -80,6 +103,7 @@ export function PostForm({ id, slug, published, initial }: Props) {
     onChange: (event: React.ChangeEvent<HTMLInputElement>) => {
       setDetails((current) => ({ ...current, [name]: event.target.value }))
       setDirty(true)
+      setMessage("")
     },
   })
 
@@ -118,7 +142,7 @@ export function PostForm({ id, slug, published, initial }: Props) {
           </Link>
         )}
         <p aria-live="polite" className="paragraph-sm text-muted-foreground">
-          {pending ? "Working…" : dirty ? "Unsaved changes" : message}
+          {pending ? "Working…" : [message, dirty && "Unsaved changes"].filter(Boolean).join(" · ")}
         </p>
       </div>
 
@@ -133,9 +157,19 @@ export function PostForm({ id, slug, published, initial }: Props) {
       <BlogEditor
         initial={initial.blocks}
         onChange={(next) => {
-          blocks.current = next
+          setBlocks(next as Block[])
           setDirty(true)
         }}
+      />
+
+      <SeoPanel
+        article={{ ...details, tags: splitList(details.tags), blocks }}
+        values={seo}
+        slugLocked={slugLocked}
+        generating={generating}
+        status={seoStatus}
+        onChange={changeSeo}
+        onGenerate={ai ? askSeo : undefined}
       />
 
       <McAlertDialog open={confirming} onOpenChange={setConfirming}>

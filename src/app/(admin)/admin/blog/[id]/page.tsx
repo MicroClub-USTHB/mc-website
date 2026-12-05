@@ -4,6 +4,7 @@ import { notFound } from "next/navigation"
 
 import { PostForm } from "@/components/admin/blog/post-form"
 import { adminRoutes } from "@/config/admin"
+import { aiMode } from "@/lib/ai"
 import { requireStaff } from "@/lib/auth/session"
 import { findPost } from "@/lib/blog/store"
 
@@ -26,6 +27,16 @@ export default async function EditPostPage({ params }: PageProps<"/admin/blog/[i
         id={post.id}
         slug={post.slug}
         published={post.status === "published"}
+        slugLocked={post.slugLocked ?? false}
+        ai={aiMode() !== "off"}
+        seo={{
+          slug: post.slug.startsWith("untitled-article") ? "" : post.slug,
+          seoTitle: post.seoTitle ?? "",
+          seoDescription: post.seoDescription ?? "",
+          keywords: (post.keywords ?? []).join(", "),
+          canonicalUrl: post.canonicalUrl ?? "",
+          noindex: post.noindex ?? false,
+        }}
         initial={{
           title: post.title,
           excerpt: post.excerpt,
