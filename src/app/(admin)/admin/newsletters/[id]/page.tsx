@@ -3,7 +3,7 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 
 import { TemplateEditor } from "@/components/admin/newsletter/template-editor"
-import { adminRoutes } from "@/config/admin"
+import { adminRoutes, newsletterRoute } from "@/config/admin"
 import { requireStaff } from "@/lib/auth/session"
 import { aiMode } from "@/lib/newsletter/ai"
 import { findTemplate } from "@/lib/newsletter/template-store"
@@ -19,12 +19,21 @@ export default async function NewsletterEditorPage({
 
   return (
     <div className="flex w-full flex-col gap-2 py-3">
-      <Link
-        href={adminRoutes.newsletters}
-        className="self-start px-4 paragraph-sm font-medium text-primary underline-offset-3 hover:underline sm:px-8"
-      >
-        Back to newsletters
-      </Link>
+      <div className="flex items-center justify-between gap-4 px-4 sm:px-8">
+        <Link
+          href={adminRoutes.newsletters}
+          className="paragraph-sm font-medium text-primary underline-offset-3 hover:underline"
+        >
+          Back to newsletters
+        </Link>
+        <Link
+          href={`${newsletterRoute(id)}/send`}
+          prefetch={false}
+          className="paragraph-sm font-medium text-primary underline-offset-3 hover:underline"
+        >
+          Send to subscribers (save first)
+        </Link>
+      </div>
       <TemplateEditor id={id} testRecipient={user.email} ai={aiMode() !== "off"} />
     </div>
   )
