@@ -1,9 +1,12 @@
 "use client"
 
-import { useTransition } from "react"
+import Link from "next/link"
+import { useState, useTransition } from "react"
 
 import { restorePostVersion } from "@/actions/admin/blog"
+import { ConfirmDialog, type Confirmation } from "@/components/admin/confirm-dialog"
 import { McButton } from "@/components/ui/mc-button"
+import { blogPostRoute } from "@/config/admin"
 
 export function History({
   id,
@@ -13,6 +16,7 @@ export function History({
   versions: { id: string; label: string }[]
 }) {
   const [pending, startTransition] = useTransition()
+  const [confirmation, setConfirmation] = useState<Confirmation>(null)
 
   if (versions.length === 0) return null
 
@@ -24,25 +28,38 @@ export function History({
       <ul className="mt-3 divide-y divide-border">
         {versions.map((version) => (
           <li key={version.id} className="flex items-center justify-between gap-3 py-2">
-            <span className="paragraph-sm">{version.label}</span>
+            <span className="flex-1 paragraph-sm">{version.label}</span>
+            <Link
+              href={`${blogPostRoute(id)}/preview?version=${version.id}`}
+              prefetch={false}
+              className="paragraph-sm font-medium text-primary underline-offset-3 hover:underline"
+            >
+              View
+            </Link>
             <McButton
               variant="tertiary"
               size="sm"
               disabled={pending}
-              onClick={() => {
-                if (!window.confirm("Replace the saved article with this version?")) return
-                startTransition(async () => {
-                  await restorePostVersion(id, version.id)
-                  // The editor holds its own copy: start again from the restored one.
-                  window.location.reload()
+              onClick={() =>
+                setConfirmation({
+                  title: "Restore this version?",
+                  description: "It replaces the saved article. Readers see it once published.",
+                  action: "Restore",
+                  run: () =>
+                    startTransition(async () => {
+                      await restorePostVersion(id, version.id)
+                      // The editor holds its own copy: start again from the restored one.
+                      window.location.reload()
+                    }),
                 })
-              }}
+              }
             >
               Restore
             </McButton>
           </li>
         ))}
       </ul>
+      <ConfirmDialog confirmation={confirmation} onClose={() => setConfirmation(null)} />
     </details>
   )
 }
