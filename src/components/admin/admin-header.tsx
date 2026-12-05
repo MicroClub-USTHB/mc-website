@@ -37,7 +37,9 @@ export async function AdminHeader() {
             <>
               <span className="hidden paragraph-sm sm:inline">{user.name}</span>
               {user.role && ROLE_LABEL[user.role] && (
-                <McBadge variant="secondary">{ROLE_LABEL[user.role]}</McBadge>
+                <McBadge variant="secondary" className="hidden sm:inline-flex">
+                  {ROLE_LABEL[user.role]}
+                </McBadge>
               )}
             </>
           )}
