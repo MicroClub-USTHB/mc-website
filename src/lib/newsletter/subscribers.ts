@@ -1,0 +1,61 @@
+import "server-only"
+
+import { isValidObjectId } from "mongoose"
+
+import { connectToDatabase } from "@/lib/mongodb"
+import { SubscriberModel } from "@/lib/newsletter/model"
+import type { SubscriberParams } from "@/lib/newsletter/subscriber-params"
+
+export const SUBSCRIBERS_PER_PAGE = 50
+
+function filter({ q, source, status }: SubscriberParams) {
+  return {
+    // The search is text, not a pattern.
+    ...(q && { email: { $regex: q.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&") } }),
+    ...(source && { source }),
+    ...(status && { status }),
+  }
+}
+
+export async function listSubscribers(params: SubscriberParams) {
+  await connectToDatabase()
+  const where = filter(params)
+  const [documents, total, subscribed] = await Promise.all([
+    SubscriberModel.find(where)
+      .sort({ createdAt: -1 })
+      .skip((params.page - 1) * SUBSCRIBERS_PER_PAGE)
+      .limit(SUBSCRIBERS_PER_PAGE)
+      .lean(),
+    SubscriberModel.countDocuments(where),
+    countSubscribed(),
+  ])
+  return {
+    rows: documents.map((document) => ({
+      id: String(document._id),
+      email: document.email,
+      source: document.source,
+      status: document.status,
+      createdAt: document.createdAt,
+    })),
+    total,
+    subscribed,
+    pages: Math.max(1, Math.ceil(total / SUBSCRIBERS_PER_PAGE)),
+  }
+}
+
+export async function countSubscribed() {
+  await connectToDatabase()
+  return SubscriberModel.countDocuments({ status: "subscribed" })
+}
+
+/** Every subscriber of the current search and filters, for the CSV export. */
+export async function exportSubscribers(params: SubscriberParams) {
+  await connectToDatabase()
+  return SubscriberModel.find(filter(params)).sort({ createdAt: -1 }).lean()
+}
+
+export async function deleteSubscriber(id: string) {
+  if (!isValidObjectId(id)) return
+  await connectToDatabase()
+  await SubscriberModel.deleteOne({ _id: id })
+}

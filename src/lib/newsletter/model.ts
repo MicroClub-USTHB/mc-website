@@ -18,7 +18,10 @@ const subscriberDocument = new Schema(
   { timestamps: true },
 )
 
-export type SubscriberDocument = InferSchemaType<typeof subscriberDocument>
+export type SubscriberDocument = InferSchemaType<typeof subscriberDocument> & {
+  createdAt: Date
+  updatedAt: Date
+}
 
 /** `models.Subscriber` is reused across hot reloads, a second `model()` call would throw. */
 export const SubscriberModel =
