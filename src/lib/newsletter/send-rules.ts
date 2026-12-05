@@ -4,7 +4,14 @@ export const SUBJECT_LIMIT = 150
 /** Tries of one address before giving up. */
 export const MAX_ATTEMPTS = 3
 
-export const CAMPAIGN_STATUSES = ["preparing", "sending", "paused", "done", "cancelled"] as const
+export const CAMPAIGN_STATUSES = [
+  "preparing",
+  "scheduled",
+  "sending",
+  "paused",
+  "done",
+  "cancelled",
+] as const
 export type CampaignStatus = (typeof CAMPAIGN_STATUSES)[number]
 export const DELIVERY_STATUSES = ["pending", "sending", "sent", "failed", "skipped"] as const
 

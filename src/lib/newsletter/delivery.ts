@@ -69,6 +69,11 @@ export async function deliverNext({
     { status: "failed", error: "Interrupted: it may or may not have been sent" },
   )
 
+  await CampaignModel.updateMany(
+    { status: "scheduled", scheduledAt: { $lte: now } },
+    { status: "sending" },
+  )
+
   const sentToday = await DeliveryModel.countDocuments({
     sentAt: { $gte: new Date(now.getTime() - DAY_MS) },
   })

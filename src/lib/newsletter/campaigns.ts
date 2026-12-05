@@ -8,7 +8,7 @@ import { SubscriberModel } from "@/lib/newsletter/model"
 import type { CampaignStatus } from "@/lib/newsletter/send-rules"
 
 const BATCH = 1000
-const ACTIVE: CampaignStatus[] = ["preparing", "sending", "paused"]
+const ACTIVE: CampaignStatus[] = ["preparing", "scheduled", "sending", "paused"]
 
 export async function hasActiveCampaign(templateId: string) {
   await connectToDatabase()
@@ -21,6 +21,8 @@ export async function createCampaign(input: {
   subject: string
   html: string
   author: { id: string; name: string }
+  /** Leave empty to send now. */
+  scheduledAt?: Date | null
 }) {
   await connectToDatabase()
   await DeliveryModel.init()
@@ -50,7 +52,12 @@ export async function createCampaign(input: {
     }
   }
   if (batch.length > 0) await DeliveryModel.insertMany(batch)
-  await CampaignModel.updateOne({ _id: campaign._id }, { status: "sending" })
+  await CampaignModel.updateOne(
+    { _id: campaign._id },
+    input.scheduledAt
+      ? { status: "scheduled", scheduledAt: input.scheduledAt }
+      : { status: "sending" },
+  )
 }
 
 /** Pause, resume or cancel. Finished and cancelled campaigns never move again. */
@@ -96,6 +103,7 @@ export async function listCampaigns() {
       status: campaign.status,
       createdBy: campaign.createdByName,
       createdAt: campaign.createdAt,
+      scheduledAt: campaign.status === "scheduled" ? campaign.scheduledAt : undefined,
       sent,
       failed,
       skipped,

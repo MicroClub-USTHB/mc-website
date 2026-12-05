@@ -27,6 +27,7 @@ import {
   updateTemplate,
 } from "@/lib/newsletter/template-store"
 import { isRateLimited } from "@/lib/rate-limit"
+import { fromDateTimeInput } from "@/lib/registrations/interview"
 
 /** MJML is several times longer than the template it comes from. */
 const MJML_LIMIT = TEMPLATE_LIMITS.contentBytes * 4
@@ -182,7 +183,7 @@ export async function rewriteNewsletterText(input: {
 }
 
 /** Sends the template to the signed-in staff member only. */
-export async function sendNewsletterTest(id: string, content: unknown) {
+export async function sendNewsletterTest(id: string, content: unknown, subject?: string) {
   const author = await requireNewsletter()
   const parsed = parseTemplateContent(content)
   const template = await findTemplate(id)
@@ -195,7 +196,7 @@ export async function sendNewsletterTest(id: string, content: unknown) {
     await sendEmail({
       from,
       to: author.email,
-      subject: `[Test] ${template.name}`,
+      subject: `[Test] ${parseSubject(subject) ?? template.name}`,
       html: withUnsubscribe(await renderNewsletterHtml(parsed), "#"),
       text: `Test of the newsletter "${template.name}". Open it in an HTML email app.`,
     })
@@ -204,6 +205,14 @@ export async function sendNewsletterTest(id: string, content: unknown) {
     return { ok: false as const, message: "The test email could not be sent." }
   }
   return { ok: true as const }
+}
+
+/** "Send me a test" on the send screen: the saved newsletter, with the subject typed there. */
+export async function sendSavedTest(id: string, subject: string) {
+  await requireNewsletter()
+  const template = await findTemplate(id)
+  if (!template) return { ok: false as const, message: "This newsletter no longer exists." }
+  return sendNewsletterTest(id, template.content, parseSubject(subject) ?? undefined)
 }
 
 /** "Send" form: queues the saved newsletter for every subscriber. */
@@ -222,8 +231,13 @@ export async function sendNewsletter(
     const left = findPlaceholders(`${subject} ${JSON.stringify(template.content.blocks)}`)
     if (left.length > 0) return { error: `Fill in before sending: ${left.join(", ")}` }
     if (await hasActiveCampaign(id)) return { error: "This newsletter is already being sent." }
+    const later = String(formData.get("scheduledAt") ?? "")
+    const scheduledAt = fromDateTimeInput(later)
+    if (later && (!scheduledAt || scheduledAt.getTime() <= Date.now())) {
+      return { error: "Choose a time in the future." }
+    }
     const html = await renderNewsletterHtml(template.content)
-    await createCampaign({ templateId: id, subject, html, author })
+    await createCampaign({ templateId: id, subject, html, author, scheduledAt })
   } catch (error) {
     console.error("Newsletter: queueing failed", error)
     return { error: "The newsletter could not be queued. Check the history before trying again." }

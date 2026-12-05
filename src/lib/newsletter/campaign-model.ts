@@ -14,6 +14,7 @@ const campaignDocument = new Schema(
     createdById: { type: String, required: true },
     createdByName: { type: String, required: true },
     createdAt: { type: Date, required: true },
+    scheduledAt: { type: Date },
     finishedAt: { type: Date },
   },
   { collection: "newsletter_campaigns" },
