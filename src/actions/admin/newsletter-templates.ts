@@ -7,9 +7,9 @@ import mjml2html from "mjml"
 import { adminRoutes, newsletterRoute } from "@/config/admin"
 import { requireStaff } from "@/lib/auth/session"
 import { sendEmail } from "@/lib/email"
-import { rewriteHtml, writeDraft } from "@/lib/newsletter/ai"
+import { rewriteHtml, writeDesign } from "@/lib/newsletter/ai"
 import { createCampaign, hasActiveCampaign, setCampaignStatus } from "@/lib/newsletter/campaigns"
-import { buildDraft, PROMPT_LIMIT } from "@/lib/newsletter/draft"
+import { buildDesign, emailText, PROMPT_LIMIT } from "@/lib/newsletter/design"
 import { renderNewsletterHtml } from "@/lib/newsletter/render"
 import { findPlaceholders, parseSubject, withUnsubscribe } from "@/lib/newsletter/send-rules"
 import { isPresetId, PRESETS } from "@/lib/newsletter/presets"
@@ -137,14 +137,35 @@ export async function generateNewsletter(
 
   let id: string
   try {
-    const draft = await writeDraft(prompt)
-    id = (await createTemplate(draft.title, buildDraft(draft), author)).id
+    const design = await writeDesign(prompt)
+    id = (await createTemplate(design.title, buildDesign(design), author)).id
   } catch (error) {
     console.error("Newsletter: AI draft failed", error)
     return { error: "The AI could not write this draft. Try again.", prompt }
   }
   revalidatePath(adminRoutes.newsletters)
   redirect(newsletterRoute(id))
+}
+
+/** "Design with AI" in the editor: replaces the design; the history keeps the previous one. */
+export async function redesignNewsletter(id: string, prompt: string) {
+  const author = await requireNewsletter()
+  const request = String(prompt).trim()
+  if (!request || request.length > PROMPT_LIMIT) {
+    return { ok: false as const, message: "Describe what you want first." }
+  }
+  if (await tooMany("ai", author.id)) return { ok: false as const, message: SLOW_DOWN }
+  try {
+    const template = await findTemplate(id)
+    if (!template) return { ok: false as const, message: "This newsletter no longer exists." }
+    const current = emailText(template.content.blocks)
+    const design = await writeDesign(request, current)
+    await updateTemplate(id, { content: buildDesign(design) }, author)
+  } catch (error) {
+    console.error("Newsletter: AI design failed", error)
+    return { ok: false as const, message: "The AI could not design it. Try again." }
+  }
+  return { ok: true as const }
 }
 
 const REWRITE_TASKS: Record<string, string> = {
