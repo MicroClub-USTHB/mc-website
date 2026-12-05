@@ -48,6 +48,8 @@ export default async function ConfInvitePage({ params }: PageProps<"/mc-conf/inv
           email: guest.email,
           organization: guest.organization ?? "",
           role: guest.role ?? "",
+          linkedin: guest.linkedin ?? "",
+          github: guest.github ?? "",
           showEmail: false,
         }}
         lockedEmail={guest.email}

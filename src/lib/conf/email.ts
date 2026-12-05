@@ -12,10 +12,14 @@ const BADGE_CID = "mc-conf-badge"
 /** Fake addresses of the seed data and of local tests (`@seed.test`): never emailed. */
 const FAKE_EMAIL = /\.test$/i
 
-/** Sends through the HR Gmail account, except to fake addresses, only logged. */
+/**
+ * Sends through the HR Gmail account, except to fake addresses, only logged (with the text, so
+ * its links can be opened, outside production).
+ */
 async function send(message: Parameters<typeof sendHrEmail>[0]) {
   if (FAKE_EMAIL.test(message.to)) {
     console.info(`MC Conf: "${message.subject}" not sent to the fake address ${message.to}`)
+    if (process.env.NODE_ENV !== "production") console.info(message.text)
     return
   }
   await sendHrEmail(message)
