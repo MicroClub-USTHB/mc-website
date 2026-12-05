@@ -9,17 +9,21 @@ const statement = {
   user: ["create", "list", "get", "ban", "set-password", "delete"],
   session: ["revoke"],
   registration: ["review"],
+  conf: ["manage"],
 } as const
 
 export const ac = createAccessControl(statement)
 
-/** One role per account. The president manages HR accounts only; HR reviews the registrations. */
+/**
+ * One role per account. The president manages HR accounts only; HR reviews the registrations and
+ * manages MC Conf (participants, VIP invitations, export).
+ */
 export const roles = {
   president: ac.newRole({
     user: ["create", "list", "get", "ban", "set-password", "delete"],
     session: ["revoke"],
   }),
-  hr: ac.newRole({ registration: ["review"] }),
+  hr: ac.newRole({ registration: ["review"], conf: ["manage"] }),
 }
 
 export type StaffRole = keyof typeof roles
