@@ -14,10 +14,11 @@ function toPost<T extends { _id: unknown }>({ _id, ...document }: T) {
 }
 
 /** A free address for a title: `title`, then `title-2`, `title-3`... */
-async function freeSlug(title: string) {
+async function freeSlug(title: string, ownId?: string) {
   const base = slugify(title)
   let slug = base
-  for (let n = 2; await PostModel.exists({ slug }); n++) slug = `${base}-${n}`
+  const others = ownId ? { _id: { $ne: ownId } } : {}
+  for (let n = 2; await PostModel.exists({ slug, ...others }); n++) slug = `${base}-${n}`
   return slug
 }
 
@@ -53,21 +54,40 @@ export async function createPost(title: string, authorName: string) {
   return String(document._id)
 }
 
-/** The address of an article never changes once it has been published. */
+/**
+ * Saves an article and returns its address. Until its first publication the address follows the
+ * writer's choice, or the title; afterwards it never changes.
+ */
 export async function savePost(id: string, details: PostDetails, blocks: Block[]) {
   if (!isValidObjectId(id)) return null
   await connectToDatabase()
-  const current = await PostModel.findById(id, { title: 1, publishedAt: 1, slug: 1 }).lean()
+  const current = await PostModel.findById(id, { title: 1, slug: 1, slugLocked: 1 }).lean()
   if (!current) return null
-  const slug =
-    !current.publishedAt && current.title !== details.title
-      ? await freeSlug(details.title)
-      : current.slug
+  const { slug: wanted, ...fields } = details
+  let slug = current.slug
+  if (!current.slugLocked) {
+    if (wanted && wanted !== current.slug) slug = await freeSlug(wanted, id)
+    else if (current.title !== details.title) slug = await freeSlug(details.title, id)
+  }
   await PostModel.updateOne(
     { _id: id },
-    { ...details, excerpt: details.excerpt || excerptOf(blocks), blocks, slug },
+    { ...fields, excerpt: details.excerpt || excerptOf(blocks), blocks, slug },
   )
   return slug
+}
+
+/** A new draft with content, such as one written by the AI. */
+export async function createDraft(
+  draft: { title: string; excerpt: string; tags: string[]; blocks: Block[] },
+  authorName: string,
+) {
+  await connectToDatabase()
+  const document = await PostModel.create({
+    ...draft,
+    slug: await freeSlug(draft.title),
+    authorName,
+  })
+  return String(document._id)
 }
 
 export async function setPublished(id: string, published: boolean) {
@@ -79,6 +99,7 @@ export async function setPublished(id: string, published: boolean) {
     { _id: id },
     {
       status: published ? "published" : "draft",
+      ...(published && { slugLocked: true }),
       ...(published && !post.publishedAt && { publishedAt: new Date() }),
     },
   )
@@ -107,6 +128,8 @@ export async function importArticles(articles: FeedArticle[], authorName: string
       blocks: article.blocks,
       publishedAt: article.publishedAt,
       sourceUrl: article.url,
+      // Credited to Medium until an editor clears it: two originals hurt both in search.
+      canonicalUrl: article.url,
     })
     added++
   }

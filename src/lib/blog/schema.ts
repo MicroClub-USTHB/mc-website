@@ -1,6 +1,16 @@
 import { z } from "zod"
 
-export const POST_LIMITS = { title: 160, excerpt: 300, tag: 40, tags: 5, blocks: 1000 } as const
+export const POST_LIMITS = {
+  title: 160,
+  excerpt: 300,
+  tag: 40,
+  tags: 5,
+  blocks: 1000,
+  seoTitle: 70,
+  seoDescription: 200,
+  keywords: 10,
+  slug: 80,
+} as const
 
 /** Links and images: web addresses only, never `javascript:` or `data:`. */
 export function safeUrl(value: unknown, protocols = ["https:", "http:", "mailto:"]) {
@@ -126,6 +136,20 @@ export const postDetailsSchema = z.object({
   tags: z
     .array(z.string().trim().min(1).max(POST_LIMITS.tag))
     .max(POST_LIMITS.tags, "Five tags at most."),
+  // SEO: each one left empty is filled from the article (see `seo.ts`).
+  slug: z.string().trim().max(POST_LIMITS.slug).default(""),
+  seoTitle: z.string().trim().max(POST_LIMITS.seoTitle).default(""),
+  seoDescription: z.string().trim().max(POST_LIMITS.seoDescription).default(""),
+  keywords: z
+    .array(z.string().trim().min(1).max(POST_LIMITS.tag))
+    .max(POST_LIMITS.keywords, "Ten keywords at most.")
+    .default([]),
+  canonicalUrl: z
+    .string()
+    .trim()
+    .default("")
+    .refine((url) => !url || safeUrl(url, ["https:"]), "The original address must be https://."),
+  noindex: z.boolean().default(false),
 })
 
 export type PostDetails = z.infer<typeof postDetailsSchema>

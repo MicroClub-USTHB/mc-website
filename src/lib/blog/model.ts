@@ -16,6 +16,14 @@ export type PostDocument = {
   publishedAt?: Date
   /** The Medium article it was imported from. */
   sourceUrl?: string
+  seoTitle: string
+  seoDescription: string
+  keywords: string[]
+  /** Where the article was first published, when not here. */
+  canonicalUrl: string
+  noindex: boolean
+  /** Set on the first publication: the address never changes after it. */
+  slugLocked: boolean
   createdAt: Date
   updatedAt: Date
 }
@@ -32,6 +40,12 @@ const postDocument = new Schema<PostDocument>(
     status: { type: String, enum: ["draft", "published"], default: "draft" },
     publishedAt: { type: Date },
     sourceUrl: { type: String, unique: true, sparse: true },
+    seoTitle: { type: String, default: "" },
+    seoDescription: { type: String, default: "" },
+    keywords: { type: [String], default: [] },
+    canonicalUrl: { type: String, default: "" },
+    noindex: { type: Boolean, default: false },
+    slugLocked: { type: Boolean, default: false },
   },
   { collection: "blog_posts", timestamps: true, minimize: false },
 )
