@@ -7,6 +7,7 @@ import { PostForm } from "@/components/admin/blog/post-form"
 import { adminRoutes } from "@/config/admin"
 import { aiMode } from "@/lib/ai"
 import { requireStaff } from "@/lib/auth/session"
+import { slugify } from "@/lib/blog/schema"
 import { asSaved, findPost, listVersions } from "@/lib/blog/store"
 import { formatClubTime } from "@/lib/dates"
 import { imageUploadsEnabled } from "@/lib/media/cloudinary-images"
@@ -24,7 +25,7 @@ export default async function EditPostPage({ params }: PageProps<"/admin/blog/[i
   }))
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 px-4 py-8 sm:px-8">
+    <div className="mx-auto flex w-full max-w-site flex-col gap-4 px-4 py-8 sm:px-8">
       <Link
         href={adminRoutes.blog}
         className="self-start paragraph-sm font-medium text-primary underline-offset-3 hover:underline"
@@ -40,7 +41,12 @@ export default async function EditPostPage({ params }: PageProps<"/admin/blog/[i
         ai={aiMode() !== "off"}
         uploads={imageUploadsEnabled()}
         seo={{
-          slug: post.slug.startsWith("untitled-article") ? "" : post.slug,
+          // Empty while the address still follows the title.
+          slug:
+            !post.slugLocked &&
+            (post.slug.startsWith("untitled-article") || post.slug === slugify(post.title))
+              ? ""
+              : post.slug,
           seoTitle: post.seoTitle ?? "",
           seoDescription: post.seoDescription ?? "",
           keywords: (post.keywords ?? []).join(", "),

@@ -2,22 +2,13 @@
 
 import dynamic from "next/dynamic"
 import Link from "next/link"
-import { useState, useTransition } from "react"
+import { useEffect, useEffectEvent, useState, useTransition } from "react"
 
 import { changePublication, generateSeo, removePost, updatePost } from "@/actions/admin/blog"
 import { SeoPanel, splitList, type SeoValues } from "@/components/admin/blog/seo-panel"
-import {
-  McAlertDialog,
-  McAlertDialogAction,
-  McAlertDialogCancel,
-  McAlertDialogContent,
-  McAlertDialogDescription,
-  McAlertDialogFooter,
-  McAlertDialogHeader,
-  McAlertDialogTitle,
-} from "@/components/ui/mc-alert-dialog"
 import { McButton } from "@/components/ui/mc-button"
 import { McInput } from "@/components/ui/mc-input"
+import { ConfirmDialog, type Confirmation } from "@/components/admin/confirm-dialog"
 import { pickImage, uploadImage } from "@/components/admin/media/upload-image"
 import { useLeaveGuard } from "@/components/admin/use-leave-guard"
 import { blogPostRoute } from "@/config/admin"
@@ -29,6 +20,9 @@ const BlogEditor = dynamic(() => import("./blog-editor"), {
   ssr: false,
   loading: () => <p className="paragraph-sm text-muted-foreground">Loading the editor…</p>,
 })
+
+/** Quiet time after the last change before saving on its own. */
+const AUTOSAVE_MS = 4000
 
 const LINK = "paragraph-sm font-medium text-primary underline-offset-3 hover:underline"
 
@@ -73,28 +67,60 @@ export function PostForm({
   const [blocks, setBlocks] = useState(initial.blocks)
   const [generating, setGenerating] = useState(false)
   const [seoStatus, setSeoStatus] = useState("")
-  const [dirty, setDirty] = useState(false)
   const [message, setMessage] = useState("")
-  const [confirming, setConfirming] = useState(false)
+  const [confirmation, setConfirmation] = useState<Confirmation>(null)
+  const [savedAt, setSavedAt] = useState("")
+  const [revision, setRevision] = useState(0)
+  const [savedRevision, setSavedRevision] = useState(0)
+  const dirty = revision !== savedRevision
   const [pending, startTransition] = useTransition()
 
   useLeaveGuard(dirty)
 
+  function changed() {
+    setRevision((current) => current + 1)
+    setMessage("")
+  }
+
   async function save() {
+    const saving = revision
     const { error } = await updatePost(
       id,
       { ...details, ...seo, tags: splitList(details.tags), keywords: splitList(seo.keywords) },
       blocks,
     )
-    setMessage(error ?? (published ? "Saved. Readers see it once published." : "Saved."))
-    if (!error) setDirty(false)
-    return !error
+    setMessage(error ?? "")
+    if (error) return false
+    setSavedAt(new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }))
+    // Typed in while saving: that is a later revision, still unsaved.
+    setSavedRevision(saving)
+    return true
   }
+
+  const autosave = useEffectEvent(() => {
+    if (dirty && !pending && details.title.trim()) startTransition(async () => void (await save()))
+  })
+
+  useEffect(() => {
+    if (revision === 0) return
+    const timer = setTimeout(autosave, AUTOSAVE_MS)
+    return () => clearTimeout(timer)
+  }, [revision])
+
+  const shortcut = useEffectEvent((event: KeyboardEvent) => {
+    if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "s") return
+    event.preventDefault()
+    if (!pending) startTransition(async () => void (await save()))
+  })
+
+  useEffect(() => {
+    window.addEventListener("keydown", shortcut)
+    return () => window.removeEventListener("keydown", shortcut)
+  }, [])
 
   function changeSeo(patch: Partial<SeoValues>) {
     setSeo((current) => ({ ...current, ...patch }))
-    setDirty(true)
-    setMessage("")
+    changed()
   }
 
   async function askSeo() {
@@ -112,14 +138,13 @@ export function PostForm({
     value: details[name],
     onChange: (event: React.ChangeEvent<HTMLInputElement>) => {
       setDetails((current) => ({ ...current, [name]: event.target.value }))
-      setDirty(true)
-      setMessage("")
+      changed()
     },
   })
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="sticky top-0 z-30 flex flex-wrap items-center gap-3 border-b border-border bg-background py-3">
         <McButton
           className="border-0"
           disabled={pending}
@@ -161,23 +186,42 @@ export function PostForm({
           <McButton
             variant="tertiary"
             disabled={pending}
-            onClick={() => {
-              if (!window.confirm("Throw away the changes readers have not seen?")) return
-              startTransition(async () => {
-                await changePublication(id, "discard")
-                // The editor holds its own copy: start again from the published one.
-                window.location.reload()
+            onClick={() =>
+              setConfirmation({
+                title: "Discard changes?",
+                description: "The changes readers have not seen will be thrown away.",
+                action: "Discard",
+                run: () =>
+                  startTransition(async () => {
+                    await changePublication(id, "discard")
+                    // The editor holds its own copy: start again from the published one.
+                    window.location.reload()
+                  }),
               })
-            }}
+            }
           >
             Discard changes
           </McButton>
         )}
-        <McButton variant="tertiary" disabled={pending} onClick={() => setConfirming(true)}>
+        <McButton
+          variant="tertiary"
+          disabled={pending}
+          onClick={() =>
+            setConfirmation({
+              title: "Delete this article?",
+              description: "This cannot be undone.",
+              action: "Delete",
+              run: () => {
+                setSavedRevision(revision)
+                startTransition(() => removePost(id))
+              },
+            })
+          }
+        >
           Delete
         </McButton>
         <Link href={`${blogPostRoute(id)}/preview`} prefetch={false} className={LINK}>
-          Preview (saved version)
+          Preview
         </Link>
         {published && (
           <Link href={`${siteRoutes.blogs}/${slug}`} prefetch={false} className={LINK}>
@@ -185,82 +229,76 @@ export function PostForm({
           </Link>
         )}
         <p aria-live="polite" className="paragraph-sm text-muted-foreground">
-          {pending ? "Working…" : [message, dirty && "Unsaved changes"].filter(Boolean).join(" · ")}
+          {pending
+            ? "Saving…"
+            : [message, dirty ? "Unsaved changes" : savedAt && `Saved at ${savedAt}`]
+                .filter(Boolean)
+                .join(" · ")}
+          {published && (hasPending || dirty) && " · readers see the published version"}
         </p>
       </div>
 
-      <div className="grid gap-3 md:grid-cols-2">
-        <McInput label="Title" maxLength={POST_LIMITS.title} {...field("title")} />
-        <McInput label="Author" maxLength={80} {...field("authorName")} />
-        <McInput label="Summary (optional)" maxLength={POST_LIMITS.excerpt} {...field("excerpt")} />
-        <McInput label="Tags, separated by commas" {...field("tags")} />
-        <div className="flex flex-col gap-2">
-          <McInput label="Cover image address (https)" {...field("coverUrl")} />
-          {uploads && (
-            <McButton
-              variant="tertiary"
-              size="sm"
-              className="self-start"
-              onClick={async () => {
-                const file = await pickImage(IMAGE_TYPES)
-                if (!file) return
-                setMessage("Uploading the picture…")
-                try {
-                  const coverUrl = await uploadImage(file)
-                  setDetails((current) => ({ ...current, coverUrl }))
-                  setDirty(true)
-                  setMessage("")
-                } catch (error) {
-                  setMessage((error as Error).message)
-                }
-              }}
-            >
-              Upload a cover
-            </McButton>
-          )}
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
+        <div className="flex min-w-0 flex-col gap-4">
+          <McInput label="Title" maxLength={POST_LIMITS.title} {...field("title")} />
+          <BlogEditor
+            initial={initial.blocks}
+            uploads={uploads}
+            ai={ai}
+            onChange={(next) => {
+              setBlocks(next as Block[])
+              changed()
+            }}
+          />
         </div>
+        <aside aria-label="Details" className="flex min-w-0 flex-col gap-4">
+          <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4">
+            <McInput label="Author" maxLength={80} {...field("authorName")} />
+            <McInput
+              label="Summary (optional)"
+              maxLength={POST_LIMITS.excerpt}
+              {...field("excerpt")}
+            />
+            <McInput label="Tags, separated by commas" {...field("tags")} />
+            <div className="flex flex-col gap-2">
+              <McInput label="Cover image address (https)" {...field("coverUrl")} />
+              {uploads && (
+                <McButton
+                  variant="tertiary"
+                  size="sm"
+                  className="self-start"
+                  onClick={async () => {
+                    const file = await pickImage(IMAGE_TYPES)
+                    if (!file) return
+                    setMessage("Uploading the picture…")
+                    try {
+                      const coverUrl = await uploadImage(file)
+                      setDetails((current) => ({ ...current, coverUrl }))
+                      changed()
+                    } catch (error) {
+                      setMessage((error as Error).message)
+                    }
+                  }}
+                >
+                  Upload a cover
+                </McButton>
+              )}
+            </div>
+          </div>
+
+          <SeoPanel
+            article={{ ...details, tags: splitList(details.tags), blocks }}
+            values={seo}
+            slugLocked={slugLocked}
+            generating={generating}
+            status={seoStatus}
+            onChange={changeSeo}
+            onGenerate={ai ? askSeo : undefined}
+          />
+        </aside>
       </div>
 
-      <BlogEditor
-        initial={initial.blocks}
-        uploads={uploads}
-        ai={ai}
-        onChange={(next) => {
-          setBlocks(next as Block[])
-          setDirty(true)
-        }}
-      />
-
-      <SeoPanel
-        article={{ ...details, tags: splitList(details.tags), blocks }}
-        values={seo}
-        slugLocked={slugLocked}
-        generating={generating}
-        status={seoStatus}
-        onChange={changeSeo}
-        onGenerate={ai ? askSeo : undefined}
-      />
-
-      <McAlertDialog open={confirming} onOpenChange={setConfirming}>
-        <McAlertDialogContent>
-          <McAlertDialogHeader>
-            <McAlertDialogTitle>Delete this article?</McAlertDialogTitle>
-            <McAlertDialogDescription>This cannot be undone.</McAlertDialogDescription>
-          </McAlertDialogHeader>
-          <McAlertDialogFooter>
-            <McAlertDialogCancel>Cancel</McAlertDialogCancel>
-            <McAlertDialogAction
-              onClick={() => {
-                setConfirming(false)
-                setDirty(false)
-                startTransition(() => removePost(id))
-              }}
-            >
-              Delete
-            </McAlertDialogAction>
-          </McAlertDialogFooter>
-        </McAlertDialogContent>
-      </McAlertDialog>
+      <ConfirmDialog confirmation={confirmation} onClose={() => setConfirmation(null)} />
     </div>
   )
 }
