@@ -14,6 +14,7 @@ export const adminRoutes = {
   calendar: "/admin/calendar",
   newsletters: "/admin/newsletters",
   subscribers: "/admin/subscribers",
+  campaigns: "/admin/campaigns",
 } as const
 
 /** Page of one registration, with the list state (`?q=...`) to return to. */
@@ -38,6 +39,7 @@ export const roleNav: Record<StaffRole, { href: string; label: string }[]> = {
     { href: adminRoutes.users, label: "HR members" },
     { href: adminRoutes.newsletters, label: "Newsletters" },
     { href: adminRoutes.subscribers, label: "Subscribers" },
+    { href: adminRoutes.campaigns, label: "Sent" },
   ],
   hr: [
     { href: adminRoutes.registrations, label: "Registrations" },
