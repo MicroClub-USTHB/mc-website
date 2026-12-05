@@ -107,3 +107,11 @@ export async function findVersionContent(templateId: string, versionId: string) 
   const document = await TemplateVersionModel.findOne({ _id: versionId, templateId }).lean()
   return document ? (document.content as TemplateContent) : null
 }
+
+/** Deletes a template and its history. */
+export async function deleteTemplate(id: string) {
+  if (!isValidObjectId(id)) return
+  await connectToDatabase()
+  await TemplateVersionModel.deleteMany({ templateId: id })
+  await TemplateModel.deleteOne({ _id: id })
+}
