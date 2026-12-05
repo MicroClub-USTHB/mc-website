@@ -10,7 +10,9 @@ export const revalidate = 3600
 /** The published articles, or none when the database cannot be reached (as during the build). */
 async function articles(): Promise<MetadataRoute.Sitemap> {
   try {
-    return (await listPublished()).map((post) => ({
+    // Hidden articles and ones first published elsewhere are not ours to list.
+    const posts = (await listPublished()).filter((post) => !post.noindex && !post.canonicalUrl)
+    return posts.map((post) => ({
       url: `${siteConfig.url}${siteRoutes.blogs}/${post.slug}`,
       lastModified: post.updatedAt,
     }))

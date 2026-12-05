@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 
 import { PostCard } from "@/components/blog/post-card"
 import { Reveal } from "@/components/blog/reveal"
-import { siteRoutes } from "@/config/site"
+import { siteConfig, siteRoutes } from "@/config/site"
 import { listPublished } from "@/lib/blog/store"
 
 /** Read from the database on each visit: publishing shows at once, and builds need no database. */
@@ -11,7 +11,17 @@ export const dynamic = "force-dynamic"
 export const metadata: Metadata = {
   title: "Blog",
   description: "Articles written by the members of Micro Club on technology and computer science.",
-  alternates: { canonical: siteRoutes.blogs },
+  alternates: {
+    canonical: siteRoutes.blogs,
+    types: { "application/rss+xml": `${siteRoutes.blogs}/rss.xml` },
+  },
+  openGraph: {
+    type: "website",
+    siteName: siteConfig.name,
+    title: `Blog | ${siteConfig.name}`,
+    url: siteRoutes.blogs,
+    images: ["/opengraph-image.png"],
+  },
 }
 
 export default async function BlogsPage() {
