@@ -37,9 +37,8 @@ function Arrow() {
 }
 
 /**
- * The two calls to action sharing this button: the club registrations (solid primary, white
- * countdown outlined in primary) and MC Conf (outlined, white with a primary label, its countdown
- * white on navy; dark "Stay tuned" before it opens, which does not name the event yet).
+ * The two calls to action sharing this button, same style, own labels: the club registrations and
+ * MC Conf ("Stay tuned" before it opens, which does not name the event yet).
  */
 const TONES = {
   club: {
@@ -47,24 +46,12 @@ const TONES = {
     name: "Registrations",
     upcoming: "OPENING SOON",
     open: "REGISTER NOW",
-    upcomingClass:
-      "border-border disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100",
-    openClass: "border-primary",
-    openVariant: "primary",
-    timerText: "text-primary-foreground",
-    timerOutline: "fill-primary stroke-primary",
   },
   conf: {
     href: siteRoutes.conf,
     name: "MC Conf registrations",
     upcoming: "STAY TUNED",
     open: "JOIN MC CONF",
-    upcomingClass:
-      "border-foreground disabled:bg-foreground disabled:text-background disabled:opacity-100",
-    openClass: "border-2 border-primary",
-    openVariant: "tertiary",
-    timerText: "text-background",
-    timerOutline: "fill-foreground stroke-foreground",
   },
 } as const
 
@@ -105,7 +92,14 @@ export function RegistrationsButton({
       )}
     >
       {upcoming ? (
-        <McButton disabled size="xl" className={cn(button, t.upcomingClass)}>
+        <McButton
+          disabled
+          size="xl"
+          className={cn(
+            button,
+            "border-border disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100",
+          )}
+        >
           {t.upcoming}
           <Arrow />
         </McButton>
@@ -113,9 +107,8 @@ export function RegistrationsButton({
         <McButton
           nativeButton={false}
           render={<Link href={t.href} />}
-          variant={t.openVariant}
           size="xl"
-          className={cn(button, t.openClass)}
+          className={cn(button, "border-primary")}
         >
           {t.open}
           <Arrow />
@@ -126,8 +119,7 @@ export function RegistrationsButton({
           role="timer"
           aria-label={`${t.name} ${upcoming ? "open" : "close"} in ${countdown}`}
           className={cn(
-            "pointer-events-none absolute top-0 left-[91.18px] text-[20.479px] leading-[31.855px] font-medium whitespace-nowrap",
-            t.timerText,
+            "pointer-events-none absolute top-0 left-[91.18px] text-[20.479px] leading-[31.855px] font-medium whitespace-nowrap text-primary-foreground",
           )}
         >
           {/*
@@ -138,7 +130,7 @@ export function RegistrationsButton({
           <svg aria-hidden className="absolute top-0 left-0 h-full w-full overflow-visible">
             <text
               y="22.93"
-              className={t.timerOutline}
+              className="fill-primary stroke-primary"
               strokeWidth="13.65"
               strokeLinejoin="round"
               strokeLinecap="round"
