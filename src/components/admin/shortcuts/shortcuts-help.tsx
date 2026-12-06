@@ -96,7 +96,7 @@ export function ShortcutsHelp() {
         icon="only"
         iconDefinition={<KeyboardIcon className="size-4" />}
         onClick={() => setOpen(true)}
-        className="hidden sm:inline-flex"
+        className="hidden border-border text-muted-foreground hover:text-foreground sm:inline-flex"
         aria-keyshortcuts="Shift+?"
         title="Keyboard shortcuts (?)"
       >

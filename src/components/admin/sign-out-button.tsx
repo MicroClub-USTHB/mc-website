@@ -16,6 +16,7 @@ export function SignOutButton() {
     <McButton
       variant="tertiary"
       size="sm"
+      className="border-border text-muted-foreground hover:text-foreground"
       icon="leading"
       iconDefinition={<LogOutIcon className="size-4" />}
       isLoading={pending}
