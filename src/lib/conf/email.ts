@@ -14,15 +14,16 @@ const FAKE_EMAIL = /\.test$/i
 
 /**
  * Sends through the HR Gmail account, except to fake addresses, only logged (with the text, so
- * its links can be opened, outside production).
+ * its links can be opened, outside production). Resolves to whether the email went out.
  */
 async function send(message: Parameters<typeof sendHrEmail>[0]) {
   if (FAKE_EMAIL.test(message.to)) {
     console.info(`MC Conf: "${message.subject}" not sent to the fake address ${message.to}`)
     if (process.env.NODE_ENV !== "production") console.info(message.text)
-    return
+    return false
   }
   await sendHrEmail(message)
+  return true
 }
 
 /** Public links of MC Conf pages, sent by email. */
@@ -48,7 +49,7 @@ function sharedFields(person: VCardPerson) {
 /**
  * The badge email, sent from the Internal Relations address: the badge inline and attached (PNG),
  * and its download link. The QR code holds the contact card itself, so the saved image works
- * offline.
+ * offline. Resolves to whether it went out (never to fake addresses).
  */
 export async function sendBadgeEmail(person: VCardPerson & { to: string; badgeToken: string }) {
   const png = await badgePng(person)
@@ -56,7 +57,7 @@ export async function sendBadgeEmail(person: VCardPerson & { to: string; badgeTo
   const download = confLinks.badge(person.badgeToken)
   const shared = sharedFields(person)
 
-  await send({
+  return send({
     to: person.to,
     subject: `Your MC Conf ${CONF_EDITION} badge`,
     html: renderEmail({

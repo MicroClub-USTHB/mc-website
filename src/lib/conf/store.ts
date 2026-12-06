@@ -45,15 +45,17 @@ export function vcardPerson(participant: Participant): VCardPerson {
 
 /**
  * Sends a confirmed participant their badge email and records the outcome on them. A failure is
- * logged, not thrown: the registration stays, and the team can resend it from the admin area.
+ * logged, not thrown: the registration stays, and the team can resend it from the admin area. A
+ * fake address (never emailed) is not marked as sent.
  */
 export async function deliverBadge(participant: Participant) {
   try {
-    await sendBadgeEmail({
+    const sent = await sendBadgeEmail({
       ...vcardPerson(participant),
       to: participant.email,
       badgeToken: participant.badgeToken,
     })
+    if (!sent) return true
     await ConfRegistrationModel.updateOne(
       { _id: participant._id },
       { $set: { "badgeEmail.sentAt": new Date() }, $unset: { "badgeEmail.failedAt": 1 } },
