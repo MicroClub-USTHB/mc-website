@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import { TitleWithCount } from "@/components/admin/table-count"
 import { redirect } from "next/navigation"
 import { DownloadIcon, InboxIcon, SearchXIcon } from "lucide-react"
 
@@ -56,8 +57,8 @@ export default async function RegistrationsPage({
 
       <McDataTableCard>
         <McDataTableHeader
-          title="Applications"
-          badge={counts.all}
+          title={<TitleWithCount title="Applications" count={counts.all} />}
+
           description="Search with Enter. Click a column title to sort by it."
           actions={
             // Every page of the current search, tab and sort; a plain link, so the browser downloads.

@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import { TitleWithCount } from "@/components/admin/table-count"
 import { CrownIcon } from "lucide-react"
 
 import { cancelGuestInvite, resendGuestInvite, sendGuestBadgeNow } from "@/actions/admin/conf"
@@ -47,8 +48,8 @@ export default async function ConfGuestsPage() {
 
       <McDataTableCard>
         <McDataTableHeader
-          title="VIP guests"
-          badge={guests.length}
+          title={<TitleWithCount title="VIP guests" count={guests.length} />}
+
           description="Confirmed VIPs also appear in the participants list and its export."
           actions={<InviteGuestDialog />}
         />

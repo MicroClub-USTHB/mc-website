@@ -10,7 +10,7 @@ export function NeedYouBanner({ count }: { count: number }) {
   return (
     <section className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
       <div className="flex min-w-0 items-center gap-3">
-        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-accent text-accent-foreground">
+        <span className="grid shrink-0 place-items-center text-muted-foreground">
           <UserPlusIcon className="size-5" aria-hidden />
         </span>
         <p className="paragraph-md text-foreground">

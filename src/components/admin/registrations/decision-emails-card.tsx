@@ -136,7 +136,7 @@ export function DecisionEmailsCard({ status }: { status: DecisionEmailStatus }) 
               className="flex flex-col gap-3 p-4 lg:flex-row lg:items-center lg:justify-between"
             >
               <div className="flex min-w-0 items-center gap-3">
-                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-accent text-accent-foreground">
+                <span className="grid shrink-0 place-items-center text-muted-foreground">
                   {locked ? <LockIcon className="size-5" aria-hidden /> : COPY[kind].icon}
                 </span>
                 <div className="flex min-w-0 flex-col">

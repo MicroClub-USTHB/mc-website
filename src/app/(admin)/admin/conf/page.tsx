@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import { TitleWithCount } from "@/components/admin/table-count"
 import Form from "next/form"
 import Link from "next/link"
 import { redirect } from "next/navigation"
@@ -54,8 +55,8 @@ export default async function ConfParticipantsPage({ searchParams }: PageProps<"
 
       <McDataTableCard>
         <McDataTableHeader
-          title="Participants"
-          badge={page.total}
+          title={<TitleWithCount title="Participants" count={page.total} />}
+
           description="Search with Enter. The export follows the search and the filter."
           actions={
             <McButton

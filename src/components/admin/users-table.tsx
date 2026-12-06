@@ -1,5 +1,6 @@
 "use client"
 
+import { TitleWithCount } from "@/components/admin/table-count"
 import { formatClubTime } from "@/lib/dates"
 import { UsersRoundIcon } from "lucide-react"
 
@@ -61,8 +62,8 @@ export function UsersTable({ users }: { users: HrUserRow[] }) {
   return (
     <McDataTableCard>
       <McDataTableHeader
-        title="Accounts"
-        badge={users.length}
+        title={<TitleWithCount title="Accounts" count={users.length} />}
+
         description="Deactivate the members who leave the team: their account stays, but cannot sign in."
         actions={<CreateUserDialog />}
       />

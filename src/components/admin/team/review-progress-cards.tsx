@@ -112,9 +112,7 @@ function StepCard({
       <header className="flex flex-col gap-3">
         <div className="flex items-start justify-between gap-4">
           <div className="flex min-w-0 items-center gap-3">
-            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-accent text-accent-foreground">
-              {icon}
-            </span>
+            <span className="grid shrink-0 place-items-center text-muted-foreground">{icon}</span>
             <div className="flex min-w-0 flex-col">
               <h2 className="header-xs font-heading text-foreground">{title}</h2>
               <p className="paragraph-sm text-muted-foreground">{description}</p>

@@ -65,9 +65,7 @@ export function RegistrationsToolbar({
               )}
             >
               {filter.label}
-              <span className={cn("tabular-nums", active ? "opacity-80" : "text-foreground")}>
-                {filter.count}
-              </span>
+              <span className="font-normal tabular-nums opacity-70">{filter.count}</span>
             </Link>
           )
         })}
