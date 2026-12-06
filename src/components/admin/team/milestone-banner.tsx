@@ -1,6 +1,6 @@
 "use client"
 
-import { PartyPopperIcon, XIcon } from "lucide-react"
+import { MilestoneIcon, XIcon } from "lucide-react"
 import { useSyncExternalStore } from "react"
 
 /** Browser storage key: the highest milestone this browser already celebrated. */
@@ -21,13 +21,13 @@ function subscribe(listener: () => void) {
 }
 
 const MESSAGES: Record<number, string> = {
-  25: "A quarter of the reviews are done. Great start, team!",
-  50: "Halfway there! Half of the reviews are done.",
-  75: "Three quarters done. The finish line is in sight!",
-  100: "Every registration is reviewed. Amazing work, team!",
+  25: "A quarter of the reviews are done",
+  50: "Half of the reviews are done",
+  75: "Three quarters of the reviews are done",
+  100: "Every registration has its two reviews",
 }
 
-/** Celebrates each team milestone once per browser, until dismissed. */
+/** Marks each team milestone once per browser, until dismissed. */
 export function MilestoneBanner({ milestone }: { milestone: number | null }) {
   // On the server and before hydration nothing is celebrated yet.
   const seen = useSyncExternalStore(subscribe, seenMilestone, () => Infinity)
@@ -45,9 +45,9 @@ export function MilestoneBanner({ milestone }: { milestone: number | null }) {
   return (
     <section
       aria-live="polite"
-      className="flex items-center gap-3 rounded-xl border border-primary/30 bg-primary/5 p-4 sm:px-6"
+      className="flex items-center gap-3 rounded-xl border border-border bg-card p-4 sm:px-6"
     >
-      <PartyPopperIcon className="size-6 shrink-0 text-primary" aria-hidden />
+      <MilestoneIcon className="size-5 shrink-0 text-muted-foreground" aria-hidden />
       <p className="min-w-0 flex-1 paragraph-md font-medium text-foreground">
         {MESSAGES[milestone]}
       </p>
