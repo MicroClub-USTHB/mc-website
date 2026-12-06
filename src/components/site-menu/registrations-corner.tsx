@@ -4,25 +4,38 @@ import { usePathname } from "next/navigation"
 
 import { RegistrationsButton } from "@/components/shared/registrations-button"
 import { useMenu } from "@/components/site-menu/menu-context"
-import { siteRoutes } from "@/config/site"
-import { useRegistrationsPhase } from "@/lib/registrations/use-registrations-phase"
+import { isBarePage } from "@/config/site"
+import { confPhase } from "@/lib/conf/window"
+import { useClock } from "@/lib/use-clock"
+import { registrationsPhase } from "@/lib/registrations/window"
 import { cn } from "@/lib/utils"
 
 /**
+ * The call to action of the moment: the club registrations while they are upcoming or open, else
+ * MC Conf's, else none.
+ */
+function currentCall(now: number) {
+  const club = registrationsPhase(now)
+  if (club.status !== "closed") return { tone: "club" as const, phase: club }
+  const conf = confPhase(now)
+  if (conf.status !== "closed") return { tone: "conf" as const, phase: conf }
+  return null
+}
+
+/**
  * The registrations call to action, fixed at the right end of the menu bar and centred on it
- * (Figma "Other section"): "Opening soon" or "Register now" with its countdown, nothing once the
- * registrations close. Scaled with the bar (1 at its 85px design size), and to fit beside the wordmark on phones.
+ * (Figma "Other section"): the club registrations' "Opening soon" or "Register now" with its
+ * countdown, else MC Conf's "Stay tuned" or "Join MC Conf", nothing once both are closed. Scaled with the bar (1 at its 85px design size), and to fit beside the wordmark on phones.
  * Hidden while the menu is open (it would sit over the menu's wordmark), and on the
- * registrations page itself. Server rendered at `renderedAt` (so it is in the first paint), then
+ * registrations and MC Conf pages themselves. Server rendered at `renderedAt` (so it is in the first paint), then
  * kept on the visitor's clock.
  */
 export function RegistrationsCorner({ renderedAt }: { renderedAt: number }) {
   const pathname = usePathname()
   const { open } = useMenu()
-  const state = useRegistrationsPhase(renderedAt)
-  if (!state || state.phase.status === "closed" || pathname === siteRoutes.registrations) {
-    return null
-  }
+  const now = useClock(renderedAt)
+  const call = now === null ? null : currentCall(now)
+  if (!call || now === null || isBarePage(pathname)) return null
 
   return (
     // `data-registrations-corner`: other fixed controls make room for it (the canvas close button).
@@ -43,8 +56,9 @@ export function RegistrationsCorner({ renderedAt }: { renderedAt: number }) {
         )}
       >
         <RegistrationsButton
-          phase={state.phase}
-          now={state.now}
+          phase={call.phase}
+          now={now}
+          tone={call.tone}
           className={cn(
             "pointer-events-auto origin-top-right scale-(--corner-scale) transition-opacity duration-300",
             // Phones: the button in the flow (its width sizes the pair), the countdown on its

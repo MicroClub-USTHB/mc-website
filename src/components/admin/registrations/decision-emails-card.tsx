@@ -1,5 +1,6 @@
 "use client"
 
+import { OUTLINE_BUTTON } from "@/components/admin/button-styles"
 import { FlaskConicalIcon, LockIcon, MailCheckIcon, MailXIcon, SendIcon } from "lucide-react"
 import { useState, useTransition } from "react"
 
@@ -136,7 +137,7 @@ export function DecisionEmailsCard({ status }: { status: DecisionEmailStatus }) 
               className="flex flex-col gap-3 p-4 lg:flex-row lg:items-center lg:justify-between"
             >
               <div className="flex min-w-0 items-center gap-3">
-                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-accent text-accent-foreground">
+                <span className="grid shrink-0 place-items-center text-muted-foreground">
                   {locked ? <LockIcon className="size-5" aria-hidden /> : COPY[kind].icon}
                 </span>
                 <div className="flex min-w-0 flex-col">
@@ -151,7 +152,8 @@ export function DecisionEmailsCard({ status }: { status: DecisionEmailStatus }) 
               </div>
               <div className="flex flex-wrap gap-2">
                 <McButton
-                  variant="secondary"
+                  variant="tertiary"
+                  className={OUTLINE_BUTTON}
                   size="sm"
                   icon="leading"
                   iconDefinition={<FlaskConicalIcon className="size-4" />}

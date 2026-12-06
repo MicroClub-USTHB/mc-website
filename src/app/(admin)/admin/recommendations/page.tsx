@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import { TitleWithCount } from "@/components/admin/table-count"
 import { redirect } from "next/navigation"
 import { SearchXIcon, StarIcon } from "lucide-react"
 
@@ -48,8 +49,8 @@ export default async function RecommendationsPage({
 
       <McDataTableCard>
         <McDataTableHeader
-          title="Recommendations"
-          badge={overview.total}
+          title={<TitleWithCount title="Recommendations" count={overview.total} />}
+
           description="Search with Enter. Click a column title to sort by it."
         />
         <RecommendationsToolbar params={params} recommenders={overview.recommenders} />

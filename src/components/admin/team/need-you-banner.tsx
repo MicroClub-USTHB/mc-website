@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { OUTLINE_BUTTON } from "@/components/admin/button-styles"
 import { ArrowRightIcon, UserPlusIcon } from "lucide-react"
 
 import { McButton } from "@/components/ui/mc-button"
@@ -10,7 +11,7 @@ export function NeedYouBanner({ count }: { count: number }) {
   return (
     <section className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
       <div className="flex min-w-0 items-center gap-3">
-        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-accent text-accent-foreground">
+        <span className="grid shrink-0 place-items-center text-muted-foreground">
           <UserPlusIcon className="size-5" aria-hidden />
         </span>
         <p className="paragraph-md text-foreground">
@@ -21,12 +22,12 @@ export function NeedYouBanner({ count }: { count: number }) {
         </p>
       </div>
       <McButton
-        variant="secondary"
+        variant="tertiary"
+        className={`${OUTLINE_BUTTON} shrink-0`}
         icon="trailing"
         iconDefinition={<ArrowRightIcon className="size-4" />}
         nativeButton={false}
         render={<Link href={`${adminRoutes.registrations}?status=second-review`} />}
-        className="shrink-0"
       >
         Review them
       </McButton>
