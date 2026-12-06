@@ -85,6 +85,7 @@ export async function confOverview() {
       edition: CONF_EDITION,
       badge: "vip",
       confirmedAt: { $exists: false },
+      "invite.expiresAt": { $gt: new Date() },
     }),
   ])
   return { registered, vips, pendingVips }
