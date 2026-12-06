@@ -492,7 +492,7 @@ function WeekView({
               <div key={key} className="flex flex-col items-center gap-0.5 py-2">
                 <span
                   className={cn(
-                    "text-xs font-medium tracking-wide uppercase",
+                    "text-xs font-medium",
                     today ? "text-primary" : "text-muted-foreground",
                   )}
                 >
@@ -633,7 +633,7 @@ function MonthView({
         {weeks[0].map((day) => (
           <div
             key={dayKey(day)}
-            className="py-2 text-center text-xs font-medium tracking-wide text-muted-foreground uppercase"
+            className="py-2 text-center text-xs font-medium text-muted-foreground"
           >
             <span className="sm:hidden">{format(day, "EEEEE")}</span>
             <span className="hidden sm:inline">{format(day, "EEE")}</span>

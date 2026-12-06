@@ -127,7 +127,7 @@ export function InviteGuestDialog() {
             </McDialogHeader>
             {SECTIONS.map((section) => (
               <fieldset key={section.title} className="flex flex-col gap-3">
-                <legend className="mb-3 text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                <legend className="mb-3 paragraph-sm font-medium text-muted-foreground">
                   {section.title}
                 </legend>
                 <div className="grid gap-x-4 gap-y-4 sm:grid-cols-2">
