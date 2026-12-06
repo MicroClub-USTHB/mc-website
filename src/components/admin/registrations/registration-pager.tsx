@@ -1,5 +1,6 @@
 "use client"
 
+import { OUTLINE_BUTTON } from "@/components/admin/button-styles"
 import { useEffect } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -25,7 +26,14 @@ function ArrowLink({ target, direction }: { target: Target; direction: "previous
 
   if (!target) {
     return (
-      <McButton variant="secondary" size="sm" icon="only" iconDefinition={icon} disabled>
+      <McButton
+        variant="tertiary"
+        className={OUTLINE_BUTTON}
+        size="sm"
+        icon="only"
+        iconDefinition={icon}
+        disabled
+      >
         {label}
       </McButton>
     )
@@ -35,7 +43,8 @@ function ArrowLink({ target, direction }: { target: Target; direction: "previous
       <McTooltipTrigger
         render={
           <McButton
-            variant="secondary"
+            variant="tertiary"
+            className={OUTLINE_BUTTON}
             size="sm"
             icon="only"
             iconDefinition={icon}

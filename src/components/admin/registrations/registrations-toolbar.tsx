@@ -1,4 +1,5 @@
 import Form from "next/form"
+import { OUTLINE_BUTTON } from "@/components/admin/button-styles"
 import Link from "next/link"
 import { SearchIcon, XIcon } from "lucide-react"
 
@@ -108,7 +109,7 @@ export function RegistrationsToolbar({
             )
           }
         />
-        <McButton type="submit" variant="secondary">
+        <McButton type="submit" variant="tertiary" className={OUTLINE_BUTTON}>
           Search
         </McButton>
       </Form>

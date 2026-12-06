@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { OUTLINE_BUTTON } from "@/components/admin/button-styles"
 import { ArrowRightIcon, UserPlusIcon } from "lucide-react"
 
 import { McButton } from "@/components/ui/mc-button"
@@ -21,12 +22,12 @@ export function NeedYouBanner({ count }: { count: number }) {
         </p>
       </div>
       <McButton
-        variant="secondary"
+        variant="tertiary"
+        className={`${OUTLINE_BUTTON} shrink-0`}
         icon="trailing"
         iconDefinition={<ArrowRightIcon className="size-4" />}
         nativeButton={false}
         render={<Link href={`${adminRoutes.registrations}?status=second-review`} />}
-        className="shrink-0"
       >
         Review them
       </McButton>

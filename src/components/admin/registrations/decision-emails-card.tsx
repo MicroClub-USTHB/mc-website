@@ -1,5 +1,6 @@
 "use client"
 
+import { OUTLINE_BUTTON } from "@/components/admin/button-styles"
 import { FlaskConicalIcon, LockIcon, MailCheckIcon, MailXIcon, SendIcon } from "lucide-react"
 import { useState, useTransition } from "react"
 
@@ -151,7 +152,8 @@ export function DecisionEmailsCard({ status }: { status: DecisionEmailStatus }) 
               </div>
               <div className="flex flex-wrap gap-2">
                 <McButton
-                  variant="secondary"
+                  variant="tertiary"
+                  className={OUTLINE_BUTTON}
                   size="sm"
                   icon="leading"
                   iconDefinition={<FlaskConicalIcon className="size-4" />}

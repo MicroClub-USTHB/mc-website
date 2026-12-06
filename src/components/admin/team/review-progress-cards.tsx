@@ -50,11 +50,11 @@ function perDay(value: number) {
 type Tone = "done" | "on-track" | "push" | "behind" | "idle"
 
 const TONES: Record<Tone, { label: string; className: string }> = {
-  done: { label: "Done", className: "border-success/40 text-success" },
-  "on-track": { label: "On track", className: "border-success/40 text-success" },
-  push: { label: "A little behind", className: "border-warning/40 text-warning" },
-  behind: { label: "Well behind", className: "border-destructive/40 text-destructive" },
-  idle: { label: "No deadline", className: "border-border text-muted-foreground" },
+  done: { label: "Done", className: "text-success" },
+  "on-track": { label: "On track", className: "text-success" },
+  push: { label: "A little behind", className: "text-warning" },
+  behind: { label: "Well behind", className: "text-destructive" },
+  idle: { label: "No deadline", className: "text-muted-foreground" },
 }
 
 /** How a step stands against its deadline. */
@@ -64,9 +64,6 @@ function toneOf(remaining: number, pace: number, needed: number | null): Tone {
   if (pace >= needed) return "on-track"
   return pace * 2 >= needed ? "push" : "behind"
 }
-
-const PILL =
-  "inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 paragraph-sm font-medium"
 
 /**
  * One step toward the finish line, the same layout for each so they line up side by side: title,
@@ -120,23 +117,21 @@ function StepCard({
           </div>
           <p className="header-sm font-heading text-foreground tabular-nums">{percent}%</p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        {/* One quiet line: red only for what is late, the standing in its own color. */}
+        <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 paragraph-sm text-muted-foreground">
           {deadlineDate && (
-            <span
-              className={cn(
-                PILL,
-                passed
-                  ? "border-destructive/40 text-destructive"
-                  : "border-border text-muted-foreground",
-              )}
-            >
-              <CalendarClockIcon className="size-3.5" aria-hidden />
-              Due {formatClubTime(deadlineDate, "EEE d MMM")} ·{" "}
-              {passed ? "passed" : formatDistanceToNowStrict(deadlineDate, { addSuffix: true })}
-            </span>
+            <>
+              <CalendarClockIcon className="size-4" aria-hidden />
+              <span>Due {formatClubTime(deadlineDate, "EEE d MMM")}</span>
+              <span aria-hidden>·</span>
+              <span className={cn(passed && "font-medium text-destructive")}>
+                {passed ? "passed" : formatDistanceToNowStrict(deadlineDate, { addSuffix: true })}
+              </span>
+              <span aria-hidden>·</span>
+            </>
           )}
-          <span className={cn(PILL, tone.className)}>{tone.label}</span>
-        </div>
+          <span className={cn("font-medium", tone.className)}>{tone.label}</span>
+        </p>
       </header>
 
       <div className="flex flex-col gap-2">

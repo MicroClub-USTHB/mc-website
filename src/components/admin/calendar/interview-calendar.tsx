@@ -188,7 +188,12 @@ export function InterviewCalendar({
     <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-card">
         <div className="flex flex-wrap items-center gap-2 border-b border-border p-3 sm:p-4">
-          <McButton variant="secondary" size="sm" onClick={() => setAnchor(clubDate(now))}>
+          <McButton
+            variant="tertiary"
+            size="sm"
+            className="border-border text-foreground"
+            onClick={() => setAnchor(clubDate(now))}
+          >
             Today
           </McButton>
           {view !== "agenda" && (
@@ -277,7 +282,7 @@ export function InterviewCalendar({
         <section className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4">
           <div className="flex items-center justify-between gap-2">
             <h2 className="paragraph-md font-medium text-foreground">Waiting for a date</h2>
-            <span className="rounded-full bg-secondary px-2 paragraph-sm text-secondary-foreground tabular-nums">
+            <span className="paragraph-sm text-muted-foreground tabular-nums">
               {unscheduled.length}
             </span>
           </div>
@@ -300,15 +305,24 @@ export function InterviewCalendar({
                       }
                       onClick={() => setDialog({ kind: "interview", item })}
                       className={cn(
-                        "flex w-full cursor-grab items-center gap-2 rounded-lg border px-2 py-1.5 text-left paragraph-sm outline-none focus-visible:ring-4 focus-visible:ring-ring active:cursor-grabbing",
-                        tone(item, userId),
+                        // A quiet list: the dot carries who hosts it, like the calendar's colors.
+                        "flex w-full cursor-grab items-center gap-2 rounded-lg border border-border bg-card px-2 py-1.5 text-left paragraph-sm transition-colors outline-none hover:bg-muted focus-visible:ring-4 focus-visible:ring-ring active:cursor-grabbing",
                       )}
                     >
-                      <GripVerticalIcon className="size-4 shrink-0 opacity-60" aria-hidden />
+                      <GripVerticalIcon
+                        className="size-4 shrink-0 text-muted-foreground"
+                        aria-hidden
+                      />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate font-medium">{item.name}</span>
-                        <span className="block truncate opacity-80">
-                          {interviewerLabel(item, userId)}
+                        <span className="block truncate font-medium text-foreground">
+                          {item.name}
+                        </span>
+                        <span className="flex items-center gap-1.5 text-muted-foreground">
+                          <span
+                            aria-hidden
+                            className={cn("size-1.5 shrink-0 rounded-full", dotTone(item, userId))}
+                          />
+                          <span className="truncate">{interviewerLabel(item, userId)}</span>
                         </span>
                       </span>
                     </button>

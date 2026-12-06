@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import { OUTLINE_BUTTON } from "@/components/admin/button-styles"
 import { TitleWithCount } from "@/components/admin/table-count"
 import Form from "next/form"
 import Link from "next/link"
@@ -60,7 +61,8 @@ export default async function ConfParticipantsPage({ searchParams }: PageProps<"
           description="Search with Enter. The export follows the search and the filter."
           actions={
             <McButton
-              variant="secondary"
+              variant="tertiary"
+              className={OUTLINE_BUTTON}
               size="sm"
               icon="leading"
               iconDefinition={<DownloadIcon className="size-4" />}
