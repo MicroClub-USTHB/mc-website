@@ -6,7 +6,7 @@ import { join } from "node:path"
 import { ImageResponse } from "next/og"
 
 import { siteConfig } from "@/config/site"
-import { qrSvg } from "@/lib/conf/qr"
+import { qrCode } from "@/lib/conf/qr"
 import { toVCard, type VCardPerson } from "@/lib/conf/vcard"
 
 /** mcoli-ui light tokens (src/app/globals.css) as hex: the image renderer has no CSS variables. */
@@ -54,6 +54,9 @@ function loadAssets() {
   return assets
 }
 
+/** Side of the QR code on the badge, in pixels. */
+const QR_SIZE = 520
+
 /**
  * A participant's MC Conf badge (PNG, 1080 × 1350): the Micro Club look, their name, role and
  * organization, a VIP band for VIPs, and the QR code holding their contact card (`toVCard`), which
@@ -61,7 +64,10 @@ function loadAssets() {
  */
 export async function badgeImage(person: VCardPerson) {
   const { fonts, logo } = await loadAssets()
-  const qr = `data:image/svg+xml;base64,${Buffer.from(qrSvg(toVCard(person), COLOR.primary)).toString("base64")}`
+  const code = qrCode(toVCard(person), COLOR.primary)
+  const qr = `data:image/svg+xml;base64,${Buffer.from(code.svg).toString("base64")}`
+  // The logo tile fills the code's empty centre, a little white left around it.
+  const tile = Math.round(QR_SIZE * code.hole * 0.86)
   const name = `${person.firstName} ${person.lastName}`.trim()
 
   return new ImageResponse(
@@ -151,8 +157,27 @@ export async function badgeImage(person: VCardPerson) {
             padding: "28px 28px 20px",
           }}
         >
-          {/* eslint-disable-next-line @next/next/no-img-element -- rendered to PNG, not a page */}
-          <img src={qr} width={520} height={520} alt="" />
+          <div style={{ display: "flex", position: "relative", width: QR_SIZE, height: QR_SIZE }}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- rendered to PNG, not a page */}
+            <img src={qr} width={QR_SIZE} height={QR_SIZE} alt="" />
+            <div
+              style={{
+                position: "absolute",
+                top: (QR_SIZE - tile) / 2,
+                left: (QR_SIZE - tile) / 2,
+                width: tile,
+                height: tile,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                background: COLOR.primary,
+                borderRadius: tile * 0.24,
+              }}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element -- rendered to PNG, not a page */}
+              <img src={logo} width={tile * 0.66} height={tile * 0.66 * (38.617 / 55)} alt="" />
+            </div>
+          </div>
           <div
             style={{
               fontSize: 24,

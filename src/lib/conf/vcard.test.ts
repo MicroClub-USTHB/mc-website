@@ -27,12 +27,11 @@ describe("toVCard", () => {
       "FN:Cerine Foufa",
       "ORG:USTHB",
       "TITLE:Student\\, Computer Science",
-      "NOTE:Met at MC Conf 2026 · Micro Club",
       "END:VCARD",
     ])
   })
 
-  it("adds the contact details, the labelled links and the VIP title", () => {
+  it("adds the contact details, the links and the VIP title", () => {
     const card = toVCard({
       ...person,
       vip: true,
@@ -42,22 +41,15 @@ describe("toVCard", () => {
       github: "cfoufa",
     })
     expect(card).toContain("TITLE:VIP · Student\\, Computer Science")
-    expect(card).toContain("EMAIL;TYPE=INTERNET:c@example.com")
-    expect(card).toContain("TEL;TYPE=CELL:+213555123456")
+    expect(card).toContain("EMAIL:c@example.com")
+    expect(card).toContain("TEL:+213555123456")
     expect(card).toContain(
-      "item1.URL:https://www.linkedin.com/in/cerine-foufa\r\nitem1.X-ABLabel:LinkedIn",
+      "URL:https://linkedin.com/in/cerine-foufa\r\nURL:https://github.com/cfoufa",
     )
-    expect(card).toContain("item2.URL:https://github.com/cfoufa\r\nitem2.X-ABLabel:GitHub")
   })
 
   it("keeps a name with a line break from adding a field", () => {
     const card = toVCard({ ...person, firstName: "Eve\nEMAIL:evil@example.com" })
     expect(card.split("\r\n").filter((line) => line.startsWith("EMAIL"))).toEqual([])
-  })
-
-  it("numbers the GitHub link first when there is no LinkedIn", () => {
-    expect(toVCard({ ...person, github: "octocat" })).toContain(
-      "item1.URL:https://github.com/octocat",
-    )
   })
 })

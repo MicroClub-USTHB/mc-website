@@ -26,9 +26,9 @@ export function escapeVCard(value: string) {
 
 /**
  * The contact card a badge's QR code holds (vCard 3.0, the version every phone reads): any camera
- * offers to save it, offline. LinkedIn and GitHub are two `URL` fields, labelled the Apple way
- * (`itemN.X-ABLabel`), which other phones import as plain websites. Built from handles, never from
- * links typed by the participant.
+ * offers to save it, offline. Kept as short as phones allow (no types, labels or note): every
+ * byte makes the QR code denser, and it carries the Micro Club logo over its centre. LinkedIn and
+ * GitHub are plain `URL` fields, built from handles, never from links typed by the participant.
  */
 export function toVCard(person: VCardPerson) {
   const e = escapeVCard
@@ -41,20 +41,12 @@ export function toVCard(person: VCardPerson) {
     `ORG:${e(person.organization)}`,
     `TITLE:${e(person.vip ? `VIP · ${person.role}` : person.role)}`,
   ]
-  if (person.email) lines.push(`EMAIL;TYPE=INTERNET:${e(person.email)}`)
-  if (person.phone) lines.push(`TEL;TYPE=CELL:${e(person.phone)}`)
-  let item = 0
-  for (const [label, url] of [
-    [
-      "LinkedIn",
-      person.linkedin && `https://www.linkedin.com/in/${encodeURIComponent(person.linkedin)}`,
-    ],
-    ["GitHub", person.github && `https://github.com/${encodeURIComponent(person.github)}`],
-  ] as const) {
-    if (!url) continue
-    item += 1
-    lines.push(`item${item}.URL:${url}`, `item${item}.X-ABLabel:${label}`)
+  if (person.email) lines.push(`EMAIL:${e(person.email)}`)
+  if (person.phone) lines.push(`TEL:${e(person.phone)}`)
+  if (person.linkedin) {
+    lines.push(`URL:https://linkedin.com/in/${encodeURIComponent(person.linkedin)}`)
   }
-  lines.push(`NOTE:${e(`Met at MC Conf ${person.edition} · Micro Club`)}`, "END:VCARD")
+  if (person.github) lines.push(`URL:https://github.com/${encodeURIComponent(person.github)}`)
+  lines.push("END:VCARD")
   return lines.join("\r\n")
 }
