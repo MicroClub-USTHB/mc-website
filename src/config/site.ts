@@ -13,6 +13,7 @@ export const siteConfig = {
 /** Pages other than the landing page. */
 export const siteRoutes = {
   registrations: "/registrations",
+  conf: "/mc-conf",
 } as const
 
 /**
@@ -20,7 +21,11 @@ export const siteRoutes = {
  * logo). Their route group has its own layout, without footer and chatbot.
  */
 export function isBarePage(pathname: string) {
-  return pathname === siteRoutes.registrations
+  return (
+    pathname === siteRoutes.registrations ||
+    pathname === siteRoutes.conf ||
+    pathname.startsWith(`${siteRoutes.conf}/`)
+  )
 }
 
 /**

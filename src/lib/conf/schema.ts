@@ -1,0 +1,148 @@
+import { z } from "zod"
+
+/**
+ * MC Conf registration form, shared by the browser (messages next to the fields) and the Server
+ * Actions (the source of truth). One step: who you are, where you work or study, and what your
+ * badge's QR code shares. LinkedIn and GitHub are stored as handles: the links are built by
+ * `toVCard`, so a badge can only ever point to those two sites.
+ */
+
+/** Hidden decoy field (see `REGISTRATION_HONEYPOT_FIELD`): bots fill it, people never see it. */
+export const CONF_HONEYPOT_FIELD = "mc_trap"
+
+const required = (label: string, max = 100) =>
+  z
+    .string()
+    .trim()
+    .min(1, `Please enter your ${label}.`)
+    .max(max, `Your ${label} must be at most ${max} characters.`)
+
+/** `in/jane-doe`, `linkedin.com/in/jane-doe/` or the full link: the profile handle. */
+export function linkedinHandle(value: string) {
+  return value
+    .trim()
+    .replace(/^(https?:\/\/)?([a-z]{2,3}\.)?linkedin\.com\//i, "")
+    .replace(/^in\//i, "")
+    .replace(/[/?#].*$/, "")
+}
+
+/** `@octocat`, `github.com/octocat` or the full link: the username. */
+export function githubHandle(value: string) {
+  return value
+    .trim()
+    .replace(/^(https?:\/\/)?(www\.)?github\.com\//i, "")
+    .replace(/^@/, "")
+    .replace(/[/?#].*$/, "")
+}
+
+const LINKEDIN_HANDLE = /^[\p{L}\p{N}_-]{3,100}$/u
+/** GitHub's own rule: letters, digits and single hyphens, not at the ends, 39 characters at most. */
+const GITHUB_HANDLE = /^[a-z\d](?:[a-z\d]|-(?=[a-z\d])){0,38}$/i
+
+/** Digits of a phone number typed with spaces, dashes, dots or brackets, with its `+` if any. */
+export function normalizeConfPhone(value: string) {
+  const trimmed = value.trim()
+  const digits = trimmed.replace(/\D/g, "")
+  if (trimmed.startsWith("+")) return `+${digits}`
+  if (digits.startsWith("00")) return `+${digits.slice(2)}`
+  // An Algerian number typed the local way: 0555 12 34 56.
+  if (/^0[2-7]\d{8}$/.test(digits)) return `+213${digits.slice(1)}`
+  return digits
+}
+
+/**
+ * A phone number with its `+` and country code, or typed the Algerian way. Required on the public
+ * form (contact on the day, entrance check), optional for invited VIPs.
+ */
+function phoneNumber(required: boolean) {
+  return z
+    .string()
+    .trim()
+    .max(30, "This number is too long.")
+    .refine((value) => !required || value !== "", "Please enter your phone number.")
+    .refine(
+      (value) => value === "" || /^[\d\s().+-]+$/.test(value),
+      "Only digits, spaces and dashes are allowed.",
+    )
+    .refine(
+      (value) => value === "" || /^\+?\d{8,15}$/.test(normalizeConfPhone(value)),
+      "Please enter a valid phone number.",
+    )
+}
+
+export const confRegistrationSchema = z.object({
+  firstName: required("first name", 60),
+  lastName: required("last name", 60),
+  email: z
+    .string()
+    .trim()
+    .min(1, "Please enter your email.")
+    .max(254, "This email is too long.")
+    .pipe(z.email("Please enter a valid email.")),
+  organization: required("school or company"),
+  role: required("role", 80),
+  phone: phoneNumber(true),
+  linkedin: z
+    .string()
+    .max(200, "This link is too long.")
+    .refine(
+      (value) => value.trim() === "" || LINKEDIN_HANDLE.test(linkedinHandle(value)),
+      "Please enter your LinkedIn profile link or handle.",
+    ),
+  github: z
+    .string()
+    .max(200, "This link is too long.")
+    .refine(
+      (value) => value.trim() === "" || GITHUB_HANDLE.test(githubHandle(value)),
+      "Please enter a valid GitHub username.",
+    ),
+  showEmail: z.boolean(),
+  showPhone: z.boolean(),
+})
+
+/** The VIP invitation form: the same, the phone optional. */
+export const confInviteSchema = confRegistrationSchema.extend({ phone: phoneNumber(false) })
+
+export type ConfRegistrationValues = z.infer<typeof confRegistrationSchema>
+export type ConfField = keyof ConfRegistrationValues
+export type ConfErrors = Partial<Record<ConfField, string>>
+
+export const EMPTY_CONF_VALUES: ConfRegistrationValues = {
+  firstName: "",
+  lastName: "",
+  email: "",
+  organization: "",
+  role: "",
+  phone: "",
+  linkedin: "",
+  github: "",
+  showEmail: true,
+  showPhone: false,
+}
+
+/** The details as stored, without the email: phone normalized, handles instead of links. */
+export function normalizeConfDetails(values: ConfRegistrationValues) {
+  return {
+    firstName: values.firstName,
+    lastName: values.lastName,
+    organization: values.organization,
+    role: values.role,
+    phone: values.phone ? normalizeConfPhone(values.phone) : undefined,
+    linkedin: values.linkedin.trim() ? linkedinHandle(values.linkedin) : undefined,
+    github: values.github.trim() ? githubHandle(values.github) : undefined,
+    showEmail: values.showEmail,
+    showPhone: values.showPhone && Boolean(values.phone),
+  }
+}
+
+/** The values as stored: `normalizeConfDetails` plus the lowercased email. */
+export function normalizeConfValues(values: ConfRegistrationValues) {
+  return { ...normalizeConfDetails(values), email: values.email.toLowerCase() }
+}
+
+/** Every field's first message, keyed by field. */
+export function confErrors(issues: { path: PropertyKey[]; message: string }[]) {
+  const errors: ConfErrors = {}
+  for (const issue of issues) errors[issue.path[0] as ConfField] ??= issue.message
+  return errors
+}

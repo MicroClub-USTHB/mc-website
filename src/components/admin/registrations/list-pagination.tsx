@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { OUTLINE_BUTTON } from "@/components/admin/button-styles"
 import { ArrowLeftIcon, ArrowRightIcon } from "lucide-react"
 
 import { PageJump } from "@/components/admin/registrations/page-jump"
@@ -51,7 +52,8 @@ export function ListPagination({
           {pageCount > 7 && <PageJump page={page} pageCount={pageCount} />}
           <div className="flex items-center gap-1">
             <McButton
-              variant="secondary"
+              variant="tertiary"
+              className={OUTLINE_BUTTON}
               size="sm"
               icon="leading"
               iconDefinition={<ArrowLeftIcon className="size-4" />}
@@ -87,7 +89,8 @@ export function ListPagination({
               )}
             </ol>
             <McButton
-              variant="secondary"
+              variant="tertiary"
+              className={OUTLINE_BUTTON}
               size="sm"
               icon="trailing"
               iconDefinition={<ArrowRightIcon className="size-4" />}

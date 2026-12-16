@@ -14,6 +14,7 @@ export function ThemeSwitcher() {
     <McButton
       variant="tertiary"
       size="sm"
+      className="border-border text-muted-foreground hover:text-foreground"
       icon="only"
       iconDefinition={dark ? <SunIcon className="size-4" /> : <MoonIcon className="size-4" />}
       aria-pressed={dark}

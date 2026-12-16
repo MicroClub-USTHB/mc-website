@@ -157,13 +157,15 @@ export async function sendEmail(message: EmailMessage) {
  * App Password, see `.env.example`) over SMTP, throwing when it fails. Replies come back to that
  * address. In development without a password, the email is printed to the console instead.
  */
-export async function sendHrEmail(message: Omit<EmailMessage, "from">) {
+export async function sendHrEmail(
+  message: Omit<EmailMessage, "from"> & { attachments?: HrAttachment[] },
+) {
   const user = process.env.HR_EMAIL_USER
   const pass = process.env.HR_EMAIL_APP_PASSWORD
   if (!user || !pass) {
     if (process.env.NODE_ENV === "development") {
       console.info(
-        `\n--- HR email (HR_EMAIL_APP_PASSWORD is not set, not sent) ---\nTo: ${message.to}\nSubject: ${message.subject}\n\n${message.text}\n---\n`,
+        `\n--- HR email (HR_EMAIL_APP_PASSWORD is not set, not sent) ---\nTo: ${message.to}\nSubject: ${message.subject}\nAttachments: ${message.attachments?.map((file) => file.filename).join(", ") || "none"}\n\n${message.text}\n---\n`,
       )
       return
     }
@@ -174,19 +176,25 @@ export async function sendHrEmail(message: Omit<EmailMessage, "from">) {
     ...message,
     from: { name: `${siteConfig.name} Internal Relations`, address: user },
     // The logo is attached only for the layouts that reference it (`renderEmail`).
-    attachments: message.html.includes(`cid:${LOGO_CID}`)
-      ? [
-          {
-            filename: LOGO_ATTACHMENT.filename,
-            content: LOGO_ATTACHMENT.content,
-            encoding: "base64",
-            contentType: LOGO_ATTACHMENT.contentType,
-            cid: LOGO_CID,
-          },
-        ]
-      : [],
+    attachments: [
+      ...(message.html.includes(`cid:${LOGO_CID}`)
+        ? [
+            {
+              filename: LOGO_ATTACHMENT.filename,
+              content: LOGO_ATTACHMENT.content,
+              encoding: "base64",
+              contentType: LOGO_ATTACHMENT.contentType,
+              cid: LOGO_CID,
+            },
+          ]
+        : []),
+      ...(message.attachments ?? []),
+    ],
   })
 }
+
+/** A file sent with an HR email; with a `cid`, the HTML can show it inline (`src="cid:..."`). */
+export type HrAttachment = { filename: string; content: Buffer; contentType: string; cid?: string }
 
 let transport: Transporter | undefined
 

@@ -96,7 +96,7 @@ export function ShortcutsHelp() {
         icon="only"
         iconDefinition={<KeyboardIcon className="size-4" />}
         onClick={() => setOpen(true)}
-        className="hidden sm:inline-flex"
+        className="hidden border-border text-muted-foreground hover:text-foreground sm:inline-flex"
         aria-keyshortcuts="Shift+?"
         title="Keyboard shortcuts (?)"
       >
@@ -115,9 +115,7 @@ export function ShortcutsHelp() {
           <div className="flex flex-col gap-5">
             {groups.map((group) => (
               <section key={group.title} className="flex flex-col gap-2">
-                <h3 className="paragraph-xs font-medium tracking-wide text-muted-foreground uppercase">
-                  {group.title}
-                </h3>
+                <h3 className="paragraph-sm font-medium text-muted-foreground">{group.title}</h3>
                 <dl className="flex flex-col divide-y divide-border rounded-lg border border-border">
                   {group.shortcuts.map((shortcut) => (
                     <div

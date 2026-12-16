@@ -31,9 +31,9 @@ export function NextInterview({
   return (
     <section
       aria-label="Your next interview"
-      className="flex flex-col gap-3 rounded-xl border border-primary/30 bg-primary/5 p-4 sm:flex-row sm:items-center sm:gap-4 sm:p-5"
+      className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 sm:flex-row sm:items-center sm:gap-4 sm:p-5"
     >
-      <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+      <span className="flex shrink-0 items-center justify-center text-muted-foreground">
         <CalendarClockIcon className="size-5" aria-hidden />
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">

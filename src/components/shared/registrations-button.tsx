@@ -36,10 +36,32 @@ function Arrow() {
   )
 }
 
+/**
+ * The two calls to action sharing this button, same style, own labels: the club registrations and
+ * MC Conf ("Stay tuned" before it opens, which does not name the event yet).
+ */
+const TONES = {
+  club: {
+    href: siteRoutes.registrations,
+    name: "Registrations",
+    upcoming: "OPENING SOON",
+    open: "REGISTER NOW",
+  },
+  conf: {
+    href: siteRoutes.conf,
+    name: "MC Conf registrations",
+    upcoming: "STAY TUNED",
+    open: "JOIN MC CONF",
+  },
+} as const
+
+export type RegistrationsTone = keyof typeof TONES
+
 type RegistrationsButtonProps = {
   /** An `upcoming` or `open` phase (nothing is drawn once closed). */
   phase: Exclude<RegistrationsPhase, { status: "closed" }>
   now: number
+  tone?: RegistrationsTone
   className?: string
 }
 
@@ -49,7 +71,13 @@ type RegistrationsButtonProps = {
  * now" links to the registrations page and counts down to the close (none when it has no end);
  * before the opening, a disabled "Opening soon" counts down to it.
  */
-export function RegistrationsButton({ phase, now, className }: RegistrationsButtonProps) {
+export function RegistrationsButton({
+  phase,
+  now,
+  tone = "club",
+  className,
+}: RegistrationsButtonProps) {
+  const t = TONES[tone]
   const upcoming = phase.status === "upcoming"
   const countdown = phase.until === null ? null : formatCountdown(phase.until, now)
   const button =
@@ -72,25 +100,27 @@ export function RegistrationsButton({ phase, now, className }: RegistrationsButt
             "border-border disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100",
           )}
         >
-          OPENING SOON
+          {t.upcoming}
           <Arrow />
         </McButton>
       ) : (
         <McButton
           nativeButton={false}
-          render={<Link href={siteRoutes.registrations} />}
+          render={<Link href={t.href} />}
           size="xl"
           className={cn(button, "border-primary")}
         >
-          REGISTER NOW
+          {t.open}
           <Arrow />
         </McButton>
       )}
       {countdown && (
         <p
           role="timer"
-          aria-label={`Registrations ${upcoming ? "open" : "close"} in ${countdown}`}
-          className="pointer-events-none absolute top-0 left-[91.18px] text-[20.479px] leading-[31.855px] font-medium whitespace-nowrap text-primary-foreground"
+          aria-label={`${t.name} ${upcoming ? "open" : "close"} in ${countdown}`}
+          className={cn(
+            "pointer-events-none absolute top-0 left-[91.18px] text-[20.479px] leading-[31.855px] font-medium whitespace-nowrap text-primary-foreground",
+          )}
         >
           {/*
             The outline (Figma "Text": the glyphs stroked 13.65px, round joins). A text stroke

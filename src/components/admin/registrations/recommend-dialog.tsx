@@ -1,5 +1,6 @@
 "use client"
 
+import { OUTLINE_BUTTON } from "@/components/admin/button-styles"
 import { StarIcon } from "lucide-react"
 import { useSearchParams } from "next/navigation"
 import { useState, useTransition, type FormEvent } from "react"
@@ -98,7 +99,8 @@ export function RecommendDialog({
       <McDialogTrigger
         render={
           <McButton
-            variant="secondary"
+            variant="tertiary"
+            className={OUTLINE_BUTTON}
             icon="leading"
             iconDefinition={<StarIcon className={cn("size-4", recommendation && "fill-current")} />}
           >

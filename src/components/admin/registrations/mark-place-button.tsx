@@ -1,5 +1,6 @@
 "use client"
 
+import { OUTLINE_BUTTON } from "@/components/admin/button-styles"
 import { BookmarkCheckIcon, BookmarkIcon } from "lucide-react"
 import { useSearchParams } from "next/navigation"
 import { useTransition } from "react"
@@ -36,7 +37,8 @@ export function MarkPlaceButton({
 
   return (
     <McButton
-      variant="secondary"
+      variant="tertiary"
+      className={OUTLINE_BUTTON}
       size="sm"
       icon="leading"
       iconDefinition={

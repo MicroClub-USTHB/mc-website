@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import { TitleWithCount } from "@/components/admin/table-count"
 import Link from "next/link"
 import { formatDistanceToNow } from "date-fns"
 import { UsersIcon } from "lucide-react"
@@ -68,7 +69,7 @@ export default async function TeamPage() {
       </div>
 
       <McDataTableCard>
-        <McDataTableHeader title="HR members" badge={members.length} />
+        <McDataTableHeader title={<TitleWithCount title="HR members" count={members.length} />} />
         {members.length > 0 ? (
           <div className="overflow-x-auto">
             <McTable>
