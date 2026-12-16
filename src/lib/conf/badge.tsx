@@ -24,7 +24,7 @@ export const BADGE_SIZE = { width: 1080, height: 1350 } as const
 
 /** Fonts and logo, read once per server instance from `public/` (copied into the Docker image). */
 type BadgeFonts = NonNullable<NonNullable<ConstructorParameters<typeof ImageResponse>[1]>["fonts"]>
-let assets: Promise<{ fonts: BadgeFonts; logo: string }> | undefined
+let assets: Promise<{ fonts: BadgeFonts; logo: string; confLogo: string }> | undefined
 
 function loadAssets() {
   // Literal paths: a computed one makes the bundler trace the whole project.
@@ -33,8 +33,9 @@ function loadAssets() {
     readFile(join(process.cwd(), "public/fonts/dm-sans-500.ttf")),
     readFile(join(process.cwd(), "public/fonts/plus-jakarta-sans-700.ttf")),
     readFile(join(process.cwd(), "public/brand/mc-logo.svg")),
+    readFile(join(process.cwd(), "public/brand/mc-conf-logo.svg")),
   ])
-    .then(([regular, medium, heading, logo]) => ({
+    .then(([regular, medium, heading, logo, confLogo]) => ({
       fonts: [
         { name: "DM Sans", data: regular, weight: 400 as const, style: "normal" as const },
         { name: "DM Sans", data: medium, weight: 500 as const, style: "normal" as const },
@@ -46,6 +47,7 @@ function loadAssets() {
         },
       ],
       logo: `data:image/svg+xml;base64,${logo.toString("base64")}`,
+      confLogo: `data:image/svg+xml;base64,${confLogo.toString("base64")}`,
     }))
     .catch((error) => {
       assets = undefined
@@ -58,12 +60,12 @@ function loadAssets() {
 const QR_SIZE = 520
 
 /**
- * A participant's MC Conf badge (PNG, 1080 × 1350): the Micro Club look, their name, role and
+ * A participant's MC Conf badge (PNG, 1080 × 1350): the Micro Club logo and the MC Conf logo, their name, role and
  * organization, a VIP band for VIPs, and the QR code holding their contact card (`toVCard`), which
  * any phone camera saves offline. Rendered by `ImageResponse` (Satori: flexbox only).
  */
 export async function badgeImage(person: VCardPerson) {
-  const { fonts, logo } = await loadAssets()
+  const { fonts, logo, confLogo } = await loadAssets()
   const code = qrCode(toVCard(person), COLOR.primary)
   const qr = `data:image/svg+xml;base64,${Buffer.from(code.svg).toString("base64")}`
   // The logo tile fills the code's empty centre, a little white left around it.
@@ -89,17 +91,13 @@ export async function badgeImage(person: VCardPerson) {
           justifyContent: "space-between",
           background: COLOR.primary,
           color: COLOR.primaryForeground,
-          padding: "56px 72px",
+          padding: "44px 72px",
         }}
       >
         {/* eslint-disable-next-line @next/next/no-img-element -- rendered to PNG, not a page */}
         <img src={logo} width={110} height={77} alt="" />
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end" }}>
-          <div style={{ fontFamily: "Plus Jakarta Sans", fontSize: 56, letterSpacing: -1 }}>
-            MC CONF
-          </div>
-          <div style={{ fontSize: 30, opacity: 0.8 }}>{person.edition}</div>
-        </div>
+        {/* eslint-disable-next-line @next/next/no-img-element -- rendered to PNG, not a page */}
+        <img src={confLogo} width={114} height={77} alt="" />
       </div>
 
       <div

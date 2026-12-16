@@ -15,3 +15,10 @@ export const CONF_WINDOW: OpeningWindow = {
 
 /** Days a VIP invitation link stays valid. */
 export const CONF_INVITE_DAYS = 14
+
+/** When and where MC Conf takes place, for the emails. */
+export const CONF_EVENT = {
+  dates: "26, 27 and 28 December 2026",
+  place: "Centre Culturel Mohamed Aïssa Messaoudi",
+  mapUrl: "https://maps.app.goo.gl/5RsgvTVZMbYutqCX9",
+} as const

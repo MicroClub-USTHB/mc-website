@@ -1,11 +1,18 @@
 import "server-only"
 
-import { CONF_EDITION } from "@/config/conf"
+import { CONF_EDITION, CONF_EVENT } from "@/config/conf"
 import { siteConfig } from "@/config/site"
 import { badgePng } from "@/lib/conf/badge"
 import type { VCardPerson } from "@/lib/conf/vcard"
 import { formatClubTime } from "@/lib/dates"
-import { emailField, emailParagraph, escapeHtml, renderEmail, sendHrEmail } from "@/lib/email"
+import {
+  emailField,
+  emailLink,
+  emailParagraph,
+  escapeHtml,
+  renderEmail,
+  sendHrEmail,
+} from "@/lib/email"
 
 const BADGE_CID = "mc-conf-badge"
 
@@ -31,6 +38,14 @@ export const confLinks = {
   badge: (token: string) => `${siteConfig.url}/mc-conf/badge/${token}`,
   invite: (token: string) => `${siteConfig.url}/mc-conf/invite/${token}`,
 }
+
+/** The "When" and "Where" rows of the emails. */
+const eventRows = [
+  emailField("When", escapeHtml(CONF_EVENT.dates)),
+  emailField("Where", emailLink(escapeHtml(CONF_EVENT.place), CONF_EVENT.mapUrl)),
+].join("")
+
+const eventText = [`When: ${CONF_EVENT.dates}`, `Where: ${CONF_EVENT.place}, ${CONF_EVENT.mapUrl}`]
 
 /** What the QR code shares, in words: the participant chose phone and email. */
 function sharedFields(person: VCardPerson) {
@@ -70,6 +85,7 @@ export async function sendBadgeEmail(person: VCardPerson & { to: string; badgeTo
           <img src="cid:${BADGE_CID}" width="320" alt="${escapeHtml(`MC Conf badge of ${name}`)}" style="display:block;border:0;width:320px;max-width:100%;height:auto;border-radius:12px">
         </td></tr>`,
         emailField("Name", escapeHtml(name)),
+        eventRows,
         emailParagraph(
           `Its QR code is your contact card and works offline: anyone who scans it with a phone camera can save ${escapeHtml(shared)}.`,
         ),
@@ -80,6 +96,8 @@ export async function sendBadgeEmail(person: VCardPerson & { to: string; badgeTo
       `Hi ${person.firstName},`,
       "",
       `You are registered for MC Conf ${CONF_EDITION}${person.vip ? " as a VIP guest" : ""}. Your badge is attached: save it on your phone or print it, you will show it at the entrance.`,
+      "",
+      ...eventText,
       "",
       `Its QR code is your contact card and works offline: anyone who scans it with a phone camera can save ${shared}.`,
       "",
@@ -108,15 +126,19 @@ export async function sendInviteEmail(invite: {
       preheader: "Confirm your details to get your VIP badge.",
       title: `You are invited to MC Conf ${CONF_EDITION}`,
       intro: `Hi ${invite.firstName}, ${siteConfig.name} is delighted to welcome you to MC Conf ${CONF_EDITION} as a VIP guest. Confirm your details to receive your badge: its QR code lets attendees save your contact.`,
-      rows: emailParagraph(
-        `This link is personal: please do not share it. It works until ${escapeHtml(until)}.`,
-      ),
+      rows:
+        eventRows +
+        emailParagraph(
+          `This link is personal: please do not share it. It works until ${escapeHtml(until)}.`,
+        ),
       action: { label: "Confirm my invitation", href: link },
     }),
     text: [
       `Hi ${invite.firstName},`,
       "",
       `${siteConfig.name} is delighted to welcome you to MC Conf ${CONF_EDITION} as a VIP guest. Confirm your details to receive your badge: its QR code lets attendees save your contact.`,
+      "",
+      ...eventText,
       "",
       `Confirm your invitation: ${link}`,
       "",
