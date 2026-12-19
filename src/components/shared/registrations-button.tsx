@@ -231,13 +231,13 @@ export function RegistrationsButton({
             )}
           >
             {/*
-              Glass edge: a 1px ring painted with a light gradient from the top left to the bottom
-              right, cut out of its own box by a mask (content-box excluded), so the glass inside
-              stays clear. Fades in with the skin.
+              Glass edge (Figma: 1px inside stroke): white at 70% to light indigo at 15%, from
+              7.07% to 77.8% of the top left to bottom right diagonal. A ring cut out of its own
+              box by a mask (content box excluded), so the glass inside stays clear.
             */}
             <span
               aria-hidden
-              className="pointer-events-none absolute -inset-px rounded-[inherit] bg-linear-135 from-primary-foreground/90 via-primary-foreground/25 to-primary-foreground/70 p-px opacity-0 transition-opacity duration-150 [mask:linear-gradient(#000_0_0)_content-box_exclude,linear-gradient(#000_0_0)] group-hover/conf:opacity-100 group-hover/conf:delay-[106ms] group-hover/conf:duration-[327ms] group-hover/conf:ease-[ease-out]"
+              className="pointer-events-none absolute -inset-px rounded-[inherit] bg-linear-to-br/srgb from-primary-foreground/70 from-[7.07%] to-conf-glass-edge/15 to-[77.8%] p-px opacity-0 transition-opacity duration-150 [mask:linear-gradient(#000_0_0)_content-box_exclude,linear-gradient(#000_0_0)] group-hover/conf:opacity-100 group-hover/conf:delay-[106ms] group-hover/conf:duration-[327ms] group-hover/conf:ease-[ease-out]"
             />
             {/* Figma: the label and arrow lift 1px with the skin. */}
             <span className="flex items-center gap-2 transition-transform duration-150 ease-[ease-in-out] group-hover/conf:-translate-y-px group-hover/conf:delay-[115ms] group-hover/conf:duration-[333ms]">

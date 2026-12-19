@@ -51,10 +51,10 @@
   --color-conf-button: #00097b;
   --color-conf-pink: #d608a5;
   --color-conf-pink-edge: #e6e9ff;
-  --color-conf-night-from: #0006c5;
-  --color-conf-night-to: #04045e;
+  --color-conf-night: #04045e;
   --color-conf-glass: #03032c0d;
   --color-conf-glass-shadow: #00004073;
+  --color-conf-glass-edge: #bcc3fd;
   /* Robotic working space: the drone sticker edge and the blueprint paper. */
   --color-sticker-edge: #f2f2f0;
   --color-blueprint-paper: #dad6d7;

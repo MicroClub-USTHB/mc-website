@@ -5,6 +5,7 @@ import Image from "next/image"
 import { usePathname, useRouter } from "next/navigation"
 
 import confLogo from "@/assets/conf/conf-logo.png"
+import texture from "@/assets/conf/transition-texture.jpg"
 import mcLogo from "@/assets/conf/mc-logo-white.svg"
 import mcWordmark from "@/assets/conf/mc-wordmark-white.svg"
 
@@ -156,7 +157,23 @@ export function startConfTransition(href: string) {
  */
 function Screen() {
   return (
-    <div className="absolute inset-0 bg-linear-to-b from-conf-night-from to-conf-night-to">
+    // Figma: a solid night blue (its gradient's two stops share position 0), lit by the blue
+    // texture twice: 30% in overlay (image 95), and 5% plain (image 96), both turned a quarter.
+    <div className="absolute inset-0 overflow-hidden bg-conf-night">
+      <Image
+        src={texture}
+        alt=""
+        priority
+        sizes="100vw"
+        className="absolute top-0 left-[calc(50%-0.387%)] h-[108.69%] w-[99.24%] max-w-none -translate-x-1/2 object-cover opacity-30 mix-blend-overlay"
+      />
+      <Image
+        src={texture}
+        alt=""
+        priority
+        sizes="100vw"
+        className="absolute top-[-4.76%] left-1/2 h-[109.49%] w-[99.96%] max-w-none -translate-x-1/2 object-cover opacity-5"
+      />
       <div className="absolute top-[max(1.5rem,calc(50%-410px))] left-1/2 flex -translate-x-1/2 flex-col items-center gap-[8.2px]">
         <Image src={mcLogo} alt="" unoptimized priority className="h-[67px] w-[130.389px]" />
         <Image src={mcWordmark} alt="" unoptimized priority className="h-[10.63px] w-[123.113px]" />
