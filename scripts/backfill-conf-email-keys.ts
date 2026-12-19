@@ -13,7 +13,8 @@ import { run } from "./run"
 
 run(async () => {
   await connectToDatabase()
-  await ConfRegistrationModel.syncIndexes()
+  // Creates the new emailKey index; unlike syncIndexes, drops nothing.
+  await ConfRegistrationModel.createIndexes()
   const missing = await ConfRegistrationModel.find({ emailKey: { $exists: false } })
     .select("edition email")
     .lean()
