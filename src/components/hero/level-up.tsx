@@ -456,13 +456,28 @@ export function LevelUp({ conf = false }: { conf?: boolean }) {
       </motion.button>
 
       {conf && (
+        // The score turns blue with the reveal's wave, and each new value rolls in from below.
         <p
           className={cn(
-            "w-full text-center text-sm leading-[24.248px] font-medium uppercase",
-            stage === "revealed" ? "text-conf" : "text-level",
+            "flex w-full justify-center gap-[0.3em] text-center text-sm leading-[24.248px] font-medium uppercase transition-colors duration-1000 ease-in-out-quart",
+            stage === "hidden" ? "text-level" : "text-conf",
           )}
         >
-          Score: {stage === "revealed" ? score : "???"}
+          Score:
+          <span className="relative inline-grid overflow-hidden">
+            <AnimatePresence initial={false} mode="popLayout">
+              <motion.span
+                key={stage === "revealed" ? score : "hidden"}
+                initial={{ y: reduceMotion ? 0 : "100%", opacity: 0 }}
+                animate={{ y: 0, opacity: 1 }}
+                exit={{ y: reduceMotion ? 0 : "-100%", opacity: 0 }}
+                transition={{ duration: 0.35, ease: EASE_OUT_QUART }}
+                className="col-1 row-1"
+              >
+                {stage === "revealed" ? score : "???"}
+              </motion.span>
+            </AnimatePresence>
+          </span>
         </p>
       )}
     </div>
