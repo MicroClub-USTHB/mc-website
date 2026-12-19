@@ -3,10 +3,10 @@ import { CircleXIcon } from "lucide-react"
 import { FeedbackModalFrame } from "@/components/feedback-modal/feedback-modal-frame"
 import type { FeedbackModalProps } from "@/components/feedback-modal/types"
 
-/** Figma copy of the modal (the title shows in caps, the message in lowercase). */
+/** Figma copy of the modal (the title shows in caps). */
 const COPY = {
   title: "SOMETHING WENT WRONG",
-  description: "OOPS ! SOMETHING WENT WRONG",
+  description: "Oops! Something went wrong. Please try again.",
   actionLabel: "Try Again",
   secondaryLabel: "Home Page",
 }

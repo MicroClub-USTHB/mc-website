@@ -19,6 +19,8 @@ const confRegistrationDocument = new Schema(
     firstName: { type: String, required: true, trim: true },
     lastName: { type: String, required: true, trim: true },
     email: { type: String, required: true, lowercase: true, trim: true },
+    /** The mailbox the email reaches (`confEmailKey`): one registration per inbox and edition. */
+    emailKey: { type: String },
     organization: { type: String, trim: true },
     role: { type: String, trim: true },
     phone: { type: String },
@@ -47,6 +49,11 @@ const confRegistrationDocument = new Schema(
 )
 
 confRegistrationDocument.index({ edition: 1, email: 1 }, { unique: true })
+// Documents saved before `emailKey` existed have none: they stay out of this index.
+confRegistrationDocument.index(
+  { edition: 1, emailKey: 1 },
+  { unique: true, partialFilterExpression: { emailKey: { $type: "string" } } },
+)
 confRegistrationDocument.index({ badgeToken: 1 }, { unique: true })
 confRegistrationDocument.index({ "invite.tokenHash": 1 }, { unique: true, sparse: true })
 confRegistrationDocument.index({ edition: 1, confirmedAt: 1 })
