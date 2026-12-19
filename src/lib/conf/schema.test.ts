@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import {
   EMPTY_CONF_VALUES,
+  confEmailKey,
   confInviteSchema,
   confRegistrationSchema,
   githubHandle,
@@ -94,5 +95,16 @@ describe("confRegistrationSchema", () => {
       phone: "+213555123456",
       showPhone: true,
     })
+  })
+})
+
+describe("confEmailKey", () => {
+  it("reads Gmail dots, + aliases and googlemail as one inbox", () => {
+    expect(confEmailKey("Had.Jarab+conf1@Gmail.com")).toBe("hadjarab@gmail.com")
+    expect(confEmailKey("hadjarab@googlemail.com")).toBe("hadjarab@gmail.com")
+  })
+
+  it("only lowercases other providers", () => {
+    expect(confEmailKey(" First.Last+tag@USTHB.edu.dz ")).toBe("first.last+tag@usthb.edu.dz")
   })
 })

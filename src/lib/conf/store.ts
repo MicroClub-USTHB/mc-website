@@ -5,7 +5,11 @@ import { createHash, randomBytes } from "node:crypto"
 import { CONF_EDITION, CONF_INVITE_DAYS } from "@/config/conf"
 import { sendBadgeEmail, sendInviteEmail } from "@/lib/conf/email"
 import { ConfRegistrationModel, type ConfRegistrationDocument } from "@/lib/conf/model"
-import type { normalizeConfDetails, normalizeConfValues } from "@/lib/conf/schema"
+import {
+  confEmailKey,
+  type normalizeConfDetails,
+  type normalizeConfValues,
+} from "@/lib/conf/schema"
 import type { VCardPerson } from "@/lib/conf/vcard"
 import { connectToDatabase } from "@/lib/mongodb"
 
@@ -86,9 +90,15 @@ export async function registerAttendee(values: ConfValues) {
   return { badgeToken: participant.badgeToken, emailed }
 }
 
+/** Whether this email, or another address of the same inbox, is registered for this edition. */
 export async function emailRegistered(email: string) {
   await connectToDatabase()
-  return Boolean(await ConfRegistrationModel.exists({ edition: CONF_EDITION, email }))
+  return Boolean(
+    await ConfRegistrationModel.exists({
+      edition: CONF_EDITION,
+      $or: [{ email }, { emailKey: confEmailKey(email) }],
+    }),
+  )
 }
 
 /** A confirmed participant by their badge link's token, any edition. */
@@ -130,6 +140,7 @@ export async function inviteVip(
     await ConfRegistrationModel.create({
       ...guest,
       email: guest.email.toLowerCase(),
+      emailKey: confEmailKey(guest.email),
       edition: CONF_EDITION,
       badge: "vip",
       source: "invited",

@@ -140,9 +140,28 @@ export function normalizeConfDetails(values: ConfRegistrationValues) {
   }
 }
 
-/** The values as stored: `normalizeConfDetails` plus the lowercased email. */
+/** Domains of consumer Gmail, the one provider whose aliases are well known and stable. */
+const GMAIL_DOMAINS = new Set(["gmail.com", "googlemail.com"])
+
+/**
+ * The mailbox an email reaches, to refuse a second registration from the same inbox: Gmail ignores
+ * dots and anything after a `+` in the name, and `googlemail.com` is `gmail.com`. Other providers
+ * (Google Workspace domains included) are only lowercased: their alias rules differ. Used for the
+ * duplicate check only, the email itself is stored and used as typed.
+ */
+export function confEmailKey(email: string) {
+  const address = email.trim().toLowerCase()
+  const at = address.lastIndexOf("@")
+  const domain = address.slice(at + 1)
+  if (at < 0 || !GMAIL_DOMAINS.has(domain)) return address
+  const name = address.slice(0, at).split("+")[0].replaceAll(".", "")
+  return `${name}@gmail.com`
+}
+
+/** The values as stored: `normalizeConfDetails` plus the lowercased email and its mailbox key. */
 export function normalizeConfValues(values: ConfRegistrationValues) {
-  return { ...normalizeConfDetails(values), email: values.email.toLowerCase() }
+  const email = values.email.toLowerCase()
+  return { ...normalizeConfDetails(values), email, emailKey: confEmailKey(email) }
 }
 
 /** Every field's first message, keyed by field. */
