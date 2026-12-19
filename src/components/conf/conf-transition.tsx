@@ -95,6 +95,7 @@ function drawPixels(
   t: number,
   colors: string[],
 ) {
+  let fill = -1
   for (const pixel of pixels) {
     const local = (t - pixel.t0) / pixel.life
     if (local <= 0 || local >= 1) continue
@@ -115,8 +116,12 @@ function drawPixels(
       alpha = 1 - k
     }
     const size = PIXEL * scale
-    context.globalAlpha = alpha
-    context.fillStyle = colors[pixel.color]
+    // Canvas state changes cost more than draws: set them only when they differ.
+    if (context.globalAlpha !== alpha) context.globalAlpha = alpha
+    if (fill !== pixel.color) {
+      fill = pixel.color
+      context.fillStyle = colors[fill]
+    }
     context.fillRect(
       pixel.x + dx + (PIXEL - size) / 2,
       pixel.y + dy + (PIXEL - size) / 2,
@@ -140,6 +145,15 @@ function staircase(plan: Plan, t: number, width: number, height: number, from: "
 }
 
 let begin: ((href: string) => void) | null = null
+let warm: ((href: string) => void) | null = null
+
+/**
+ * Readies the transition to `href` before the click (hover, focus, touch): mounts the hidden
+ * screen so its images load, and prefetches the page. Nothing visible changes.
+ */
+export function warmConfTransition(href: string) {
+  warm?.(href)
+}
 
 /**
  * Plays the MC Conf page transition to `href`: false when it cannot (not mounted), so the link
@@ -159,7 +173,9 @@ function Screen() {
   return (
     // Figma: a solid night blue (its gradient's two stops share position 0), lit by the blue
     // texture twice: 30% in overlay (image 95), and 5% plain (image 96), both turned a quarter.
-    <div className="absolute inset-0 overflow-hidden bg-conf-night">
+    // Own compositor layer: the clip above it changes while the screen does not, so the blended
+    // texture is rastered once instead of on each step of the wipe.
+    <div className="absolute inset-0 overflow-hidden bg-conf-night will-change-transform">
       <Image
         src={texture}
         alt=""
@@ -199,16 +215,22 @@ export function ConfTransition() {
   const router = useRouter()
   const pathname = usePathname()
   const [href, setHref] = useState<string | null>(null)
+  const [warmed, setWarmed] = useState(false)
   const screen = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const arrived = useRef(false)
 
   useEffect(() => {
     begin = (next) => setHref((current) => current ?? next)
+    warm = (next) => {
+      setWarmed(true)
+      router.prefetch(next)
+    }
     return () => {
       begin = null
+      warm = null
     }
-  }, [])
+  }, [router])
 
   useEffect(() => {
     if (href !== null && pathname === href) arrived.current = true
@@ -240,6 +262,13 @@ export function ConfTransition() {
     const uncover = plan(UNCOVER, width, height, colors.length)
 
     let frame = 0
+    // Rows grow in 64px steps: most frames leave the clip as it is, and rewriting it would repaint.
+    let clip = layer.style.clipPath
+    const setClip = (next: string) => {
+      if (next === clip) return
+      clip = next
+      layer.style.clipPath = next
+    }
     let pushed = false
     let uncoverAt: number | null = null
     const startedAt = performance.now()
@@ -259,7 +288,7 @@ export function ConfTransition() {
         if (t >= FADE) navigate()
         if (uncoverAt === null && pushed && ready && t >= FADE * 2) uncoverAt = t
         const out = uncoverAt === null ? 0 : (t - uncoverAt) / FADE
-        layer.style.clipPath = "none"
+        setClip("none")
         layer.style.opacity = String(uncoverAt === null ? clamp01(t / FADE) : 1 - clamp01(out))
         if (out >= 1) return setHref(null)
         frame = requestAnimationFrame(tick)
@@ -268,13 +297,13 @@ export function ConfTransition() {
 
       context.clearRect(0, 0, width, height)
       if (uncoverAt === null) {
-        layer.style.clipPath = t >= COVER.done ? "none" : staircase(cover, t, width, height, "left")
+        setClip(t >= COVER.done ? "none" : staircase(cover, t, width, height, "left"))
         drawPixels(context, cover.pixels, t, colors)
         if (t >= COVER.done) navigate()
         if (pushed && ready && t >= HOLD_UNTIL) uncoverAt = t
       } else {
         const u = t - uncoverAt
-        layer.style.clipPath = staircase(uncover, u, width, height, "right")
+        setClip(staircase(uncover, u, width, height, "right"))
         drawPixels(context, uncover.pixels, u, colors)
         if (u >= UNCOVER.done) return setHref(null)
       }
@@ -290,7 +319,7 @@ export function ConfTransition() {
       className={href === null ? "hidden" : "fixed inset-0 z-100 cursor-wait"}
     >
       <div ref={screen} className="absolute inset-0" style={{ clipPath: "inset(0 100% 0 0)" }}>
-        {href !== null && <Screen />}
+        {(warmed || href !== null) && <Screen />}
       </div>
       <canvas ref={canvas} className="pointer-events-none absolute inset-0 size-full" />
       {href !== null && (

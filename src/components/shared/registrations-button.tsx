@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 
-import { startConfTransition } from "@/components/conf/conf-transition"
+import { startConfTransition, warmConfTransition } from "@/components/conf/conf-transition"
 import { McButton } from "@/components/ui/mc-button"
 import { siteRoutes } from "@/config/site"
 import { cn } from "@/lib/utils"
@@ -215,6 +215,10 @@ export function RegistrationsButton({
             render={
               <Link
                 href={t.href}
+                // Loads the transition's images before the click (no visible change).
+                onPointerEnter={() => warmConfTransition(t.href)}
+                onTouchStart={() => warmConfTransition(t.href)}
+                onFocus={() => warmConfTransition(t.href)}
                 onClick={(event) => {
                   if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) return
                   if (event.altKey) return
