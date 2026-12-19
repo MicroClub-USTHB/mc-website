@@ -11,6 +11,8 @@ import { Robotics } from "@/components/hero/robotics"
 import { Stickers } from "@/components/hero/stickers"
 import { TodoList } from "@/components/hero/todo-list"
 import { HERO_ITEMS, type HeroCanvasItemId } from "@/const/hero"
+import { isConfPeriod } from "@/lib/conf/window"
+import { serverRenderTime } from "@/lib/registrations/window"
 
 const ITEMS: Partial<Record<HeroCanvasItemId, React.ComponentType>> = {
   "sticky-note": StickyNote,
@@ -20,18 +22,26 @@ const ITEMS: Partial<Record<HeroCanvasItemId, React.ComponentType>> = {
   "ar-card": ArCard,
   activities: Activities,
   wins: Wins,
-  "level-up": LevelUp,
   robotics: Robotics,
   headline: Headline,
-  playground: Playground,
   stickers: Stickers,
 }
 
 /** The canvas elements, each at its place from `HERO_ITEMS`. */
 export function HeroItems() {
+  // The MC Conf period look: the level up reveal, the conference logo and badge.
+  const conf = isConfPeriod(serverRenderTime())
   return HERO_ITEMS.map(({ id, x, y, rotate = 0 }) => {
     const Item = ITEMS[id]
-    if (!Item) return null
+    const item =
+      id === "level-up" ? (
+        <LevelUp conf={conf} />
+      ) : id === "playground" ? (
+        <Playground conf={conf} />
+      ) : Item ? (
+        <Item />
+      ) : null
+    if (!item) return null
     return (
       <div
         key={id}
@@ -43,7 +53,7 @@ export function HeroItems() {
           transformOrigin: "0 0",
         }}
       >
-        <Item />
+        {item}
       </div>
     )
   })
