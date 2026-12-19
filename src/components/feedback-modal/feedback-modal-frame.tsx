@@ -17,7 +17,7 @@ const BUTTON =
 
 /**
  * The card all feedback modals share (Figma "Modals", 387px wide): tinted icon, bold uppercase
- * title, lowercase message, close button in the corner, then the buttons. On narrow screens the
+ * title, message in sentence case (it names things like MC Conf), close button in the corner, then the buttons. On narrow screens the
  * card keeps a 16px margin and its buttons share its width.
  */
 export function FeedbackModalFrame({
@@ -50,7 +50,7 @@ export function FeedbackModalFrame({
             {title}
           </McDialogTitle>
           {description && (
-            <McDialogDescription className="max-w-[285px] text-sm leading-5 text-muted-foreground lowercase">
+            <McDialogDescription className="max-w-[285px] text-sm leading-5 text-muted-foreground">
               {description}
             </McDialogDescription>
           )}
