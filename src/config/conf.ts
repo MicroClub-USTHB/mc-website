@@ -13,6 +13,13 @@ export const CONF_WINDOW: OpeningWindow = {
   closesAt: "2026-12-28T16:00:00+01:00",
 }
 
+/**
+ * End of the MC Conf period (the end of its last day): until then the site wears the conference
+ * look (the reveal of the level up button, the conference logo in the hero playground, the
+ * "if (mic) CONF" badge, the pixel hover and page transition of the MC Conf button).
+ */
+export const CONF_PERIOD_ENDS_AT = "2026-12-29T00:00:00+01:00"
+
 /** Days a VIP invitation link stays valid. */
 export const CONF_INVITE_DAYS = 14
 
