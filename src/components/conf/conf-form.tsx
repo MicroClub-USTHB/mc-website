@@ -41,8 +41,18 @@ const FIELDS: {
   autoComplete?: string
   optional?: boolean
 }[] = [
-  { field: "firstName", label: "First name", placeholder: "Cerine", autoComplete: "given-name" },
-  { field: "lastName", label: "Last name", placeholder: "Foufa", autoComplete: "family-name" },
+  {
+    field: "firstName",
+    label: "First name",
+    placeholder: "Your first name",
+    autoComplete: "given-name",
+  },
+  {
+    field: "lastName",
+    label: "Last name",
+    placeholder: "Your last name",
+    autoComplete: "family-name",
+  },
   {
     field: "email",
     label: "Email",
@@ -60,13 +70,13 @@ const FIELDS: {
   {
     field: "organization",
     label: "School or company",
-    placeholder: "USTHB",
+    placeholder: "Where you study or work",
     autoComplete: "organization",
   },
   {
     field: "role",
     label: "Role",
-    placeholder: "Computer Science student",
+    placeholder: "e.g. Student, Developer",
     autoComplete: "organization-title",
   },
   {
