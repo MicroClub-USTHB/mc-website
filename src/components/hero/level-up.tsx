@@ -200,7 +200,7 @@ function Reveal() {
       {REVEAL_ROWS.map(({ top, start }) => (
         <span
           key={top}
-          className="absolute inset-0 rounded-[2px] bg-conf-button"
+          className="absolute inset-0 flex items-center justify-center rounded-[2px] bg-conf-button"
           style={
             {
               "--row-top": `${top}px`,
