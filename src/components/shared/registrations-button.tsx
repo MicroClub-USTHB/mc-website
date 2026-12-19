@@ -82,34 +82,75 @@ const CLOUD = [
   .split(" ")
   .map((pair) => pair.split(",").map(Number) as [number, number])
 
-const CLOUD_CENTER = { x: 156.5, y: 87.28 }
+/**
+ * Figma "Pixel spread · reduced motion": when each square appears (ms after the hover starts, in
+ * `CLOUD` order). Each one cuts in (38ms), no scale, no movement.
+ */
+const CLOUD_DELAYS = [
+  499, 518, 422, 442, 349, 339, 438, 346, 419, 435, 342, 416, 435, 506, 525, 515, 422, 355, 429,
+  336, 352, 342, 250, 269, 173, 192, 99, 90, 22, 96, 86, 186, 176, 250, 186, 173, 109, 99, 90, 189,
+  179, 253, 269, 259, 250, 269, 173, 275, 266, 173, 189, 262, 253, 352, 342, 333, 269, 256, 192,
+  182, 256, 438, 429, 253, 352, 342, 416, 435, 506, 442, 515, 256, 355, 429, 336, 352, 342, 416,
+  352, 422, 358, 432, 339, 355, 346, 253, 269, 176, 250, 269, 173, 275, 182, 256, 272, 346, 336,
+  352, 342, 250, 269, 339, 358, 432, 422, 438, 346, 419, 518, 342, 333, 352, 339, 275, 266, 173,
+  189, 96, 86, 19, 93, 83, 186, 173, 275, 266, 256, 272, 179, 170, 102, 93, 0, 19, 6, 26, 16, 6,
+  106, 96, 170, 102, 176, 250, 269, 173, 192, 182, 173, 189, 96, 86, 186, 176, 83, 186, 256, 275,
+  515,
+]
 
-/** Hover: each square pops in after a delay growing with its distance to the button. */
+/** Centre of the Figma button in the cloud's box, and that button's width ("REGISTER NOW"). */
+const CLOUD_CENTER = { x: 156.5, y: 87.28 }
+const FIGMA_BUTTON_WIDTH = 183
+/** Width of the MC Conf button ("JOIN CONFERENCES", measured). */
+const CONF_BUTTON_WIDTH = 222
+
+/**
+ * The cloud stretched to the longer label, keeping Figma's margin around the button: each half
+ * moves out by half the extra width, and the centre column is repeated across the gap.
+ */
+const STRETCHED_CLOUD = (() => {
+  const shift = (CONF_BUTTON_WIDTH - FIGMA_BUTTON_WIDTH) / 2
+  const centreColumn = Math.floor(CLOUD_CENTER.x / 15) * 15
+  return CLOUD.flatMap(([x, y], i) => {
+    const delay = CLOUD_DELAYS[i]
+    if (x !== centreColumn) return [{ x: x + (x < centreColumn ? -shift : shift), y, delay }]
+    // The centre column covers the whole gap, from -shift to +shift, in overlapping copies.
+    const copies = Math.ceil((2 * shift) / 15) + 1
+    return Array.from({ length: copies }, (_, k) => ({
+      x: x - shift + Math.min(k * 15, 2 * shift),
+      y,
+      delay,
+    }))
+  })
+})()
+
+/**
+ * Hover: the squares cut in one by one around the button, at Figma's times. They go away at once
+ * when the pointer leaves.
+ */
 function PixelCloud() {
+  const shift = (CONF_BUTTON_WIDTH - FIGMA_BUTTON_WIDTH) / 2
   return (
     <svg
       aria-hidden
-      width={300}
+      width={300 + 2 * shift}
       height={193}
-      viewBox="0 0 300 193"
+      viewBox={`${-shift} 0 ${300 + 2 * shift} 193`}
       shapeRendering="crispEdges"
       className="pointer-events-none absolute top-1/2 left-1/2 -z-10 overflow-visible"
-      style={{ translate: `-${CLOUD_CENTER.x}px -${CLOUD_CENTER.y}px` }}
+      style={{ translate: `-${CLOUD_CENTER.x + shift}px -${CLOUD_CENTER.y}px` }}
     >
-      {CLOUD.map(([x, y]) => {
-        const distance = Math.hypot(x + 7.5 - CLOUD_CENTER.x, y + 7.5 - CLOUD_CENTER.y)
-        return (
-          <rect
-            key={`${x}-${y}`}
-            x={x}
-            y={y}
-            width={15}
-            height={15}
-            className="origin-center scale-0 fill-primary transition-transform duration-150 ease-out-quart [transform-box:fill-box] group-hover/conf:scale-100 group-has-focus-visible/conf:scale-100 motion-reduce:transition-none"
-            style={{ transitionDelay: `${Math.round(distance * 1.4)}ms` }}
-          />
-        )
-      })}
+      {STRETCHED_CLOUD.map(({ x, y, delay }) => (
+        <rect
+          key={`${x}-${y}`}
+          x={x}
+          y={y}
+          width={15}
+          height={15}
+          className="fill-primary opacity-0 transition-opacity duration-150 ease-[ease-out] group-hover/conf:opacity-100 group-hover/conf:delay-(--delay) group-hover/conf:duration-[38ms] group-hover/conf:ease-linear group-has-focus-visible/conf:opacity-100"
+          style={{ "--delay": `${delay}ms` } as React.CSSProperties}
+        />
+      ))}
     </svg>
   )
 }
@@ -184,17 +225,30 @@ export function RegistrationsButton({
             size="xl"
             className={cn(
               button,
-              "relative top-0 border-primary transition-[background-color,border-color,box-shadow] duration-200",
-              "group-hover/conf:border-primary-foreground/70! group-hover/conf:bg-conf-glass! group-hover/conf:shadow-[0_8.857px_21.257px_0_var(--color-conf-glass-shadow)]! group-hover/conf:backdrop-blur-[7.086px]",
+              // Figma: the glass skin fades in 106ms after the hover starts, over 327ms (ease-out).
+              "relative top-0 border-primary transition-[background-color,border-color,box-shadow,backdrop-filter] duration-150 ease-[ease-in-out]",
+              "group-hover/conf:border-transparent! group-hover/conf:bg-conf-glass! group-hover/conf:shadow-[0_8.857px_21.257px_0_var(--color-conf-glass-shadow)]! group-hover/conf:backdrop-blur-[7.086px] group-hover/conf:delay-[106ms] group-hover/conf:duration-[327ms] group-hover/conf:ease-[ease-out]",
             )}
           >
-            {t.open}
-            <Arrow />
+            {/*
+              Glass edge: a 1px ring painted with a light gradient from the top left to the bottom
+              right, cut out of its own box by a mask (content-box excluded), so the glass inside
+              stays clear. Fades in with the skin.
+            */}
+            <span
+              aria-hidden
+              className="pointer-events-none absolute -inset-px rounded-[inherit] bg-linear-135 from-primary-foreground/90 via-primary-foreground/25 to-primary-foreground/70 p-px opacity-0 transition-opacity duration-150 [mask:linear-gradient(#000_0_0)_content-box_exclude,linear-gradient(#000_0_0)] group-hover/conf:opacity-100 group-hover/conf:delay-[106ms] group-hover/conf:duration-[327ms] group-hover/conf:ease-[ease-out]"
+            />
+            {/* Figma: the label and arrow lift 1px with the skin. */}
+            <span className="flex items-center gap-2 transition-transform duration-150 ease-[ease-in-out] group-hover/conf:-translate-y-px group-hover/conf:delay-[115ms] group-hover/conf:duration-[333ms]">
+              {t.open}
+              <Arrow />
+            </span>
           </McButton>
           {countdown && (
             <span
               aria-hidden
-              className="pointer-events-none absolute top-[calc(100%+4.72px)] left-1/2 -translate-x-1/2 text-base leading-6 font-medium whitespace-nowrap text-primary-foreground opacity-0 transition-opacity duration-200 group-hover/conf:opacity-100 group-has-focus-visible/conf:opacity-100"
+              className="pointer-events-none absolute top-[calc(100%+4.72px)] left-1/2 -translate-x-1/2 text-base leading-6 font-medium whitespace-nowrap text-primary-foreground opacity-0 transition-opacity duration-150 ease-[ease-in-out] group-hover/conf:opacity-100 group-hover/conf:delay-[269ms] group-hover/conf:duration-[275ms] group-hover/conf:ease-[ease-out] group-has-focus-visible/conf:opacity-100"
             >
               {countdown}
             </span>
@@ -216,7 +270,7 @@ export function RegistrationsButton({
           role="timer"
           aria-label={`${t.name} ${upcoming ? "open" : "close"} in ${countdown}`}
           className={cn(
-            "pointer-events-none absolute top-0 left-[91.18px] text-[20.479px] leading-[31.855px] font-medium whitespace-nowrap text-primary-foreground transition-opacity duration-200",
+            "pointer-events-none absolute top-0 left-[91.18px] text-[20.479px] leading-[31.855px] font-medium whitespace-nowrap text-primary-foreground transition-opacity duration-[192ms] ease-[ease-in-out]",
           )}
         >
           {/*
