@@ -40,6 +40,7 @@ export type PlaygroundBodyId =
   | "github"
   | "blender"
   | "code"
+  | "conf"
 
 export type PlaygroundBody = {
   id: PlaygroundBodyId
@@ -70,6 +71,18 @@ export const PLAYGROUND_BODIES: PlaygroundBody[] = [
   { id: "blender", x: 1304, y: 943, width: 80, height: 80 },
   { id: "code", x: 1185, y: 876, width: 191.067, height: 67.583 },
 ]
+
+/**
+ * MC Conf period: the conference logo (Figma "Conf logo"), dropped in the middle of the pile, on
+ * the input, where it is seen first.
+ */
+export const PLAYGROUND_CONF_BODY: PlaygroundBody = {
+  id: "conf",
+  x: 640,
+  y: 828,
+  width: 80,
+  height: 80,
+}
 
 /** The input (Figma "Input Field"): part of the pile, it can be dragged like the rest. */
 export const PLAYGROUND_INPUT = {
