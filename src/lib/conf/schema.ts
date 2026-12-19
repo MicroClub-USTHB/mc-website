@@ -1,3 +1,4 @@
+import { parsePhoneNumberFromString } from "libphonenumber-js/max"
 import { z } from "zod"
 
 /**
@@ -39,15 +40,19 @@ const LINKEDIN_HANDLE = /^[\p{L}\p{N}_-]{3,100}$/u
 /** GitHub's own rule: letters, digits and single hyphens, not at the ends, 39 characters at most. */
 const GITHUB_HANDLE = /^[a-z\d](?:[a-z\d]|-(?=[a-z\d])){0,38}$/i
 
-/** Digits of a phone number typed with spaces, dashes, dots or brackets, with its `+` if any. */
+/**
+ * A phone number as libphonenumber reads it (`max` metadata: each country's real lengths and
+ * prefixes, not only a digit count), typed with its `+` and country code, with `00`, or the
+ * Algerian way (0555 12 34 56). `undefined` when it is not a real number.
+ */
+function parseConfPhone(value: string) {
+  const phone = parsePhoneNumberFromString(value, "DZ")
+  return phone?.isValid() ? phone : undefined
+}
+
+/** A valid phone number in E.164 (`+213555123456`), or the trimmed input when it is not one. */
 export function normalizeConfPhone(value: string) {
-  const trimmed = value.trim()
-  const digits = trimmed.replace(/\D/g, "")
-  if (trimmed.startsWith("+")) return `+${digits}`
-  if (digits.startsWith("00")) return `+${digits.slice(2)}`
-  // An Algerian number typed the local way: 0555 12 34 56.
-  if (/^0[2-7]\d{8}$/.test(digits)) return `+213${digits.slice(1)}`
-  return digits
+  return parseConfPhone(value)?.number ?? value.trim()
 }
 
 /**
@@ -65,7 +70,7 @@ function phoneNumber(required: boolean) {
       "Only digits, spaces and dashes are allowed.",
     )
     .refine(
-      (value) => value === "" || /^\+?\d{8,15}$/.test(normalizeConfPhone(value)),
+      (value) => value === "" || parseConfPhone(value) !== undefined,
       "Please enter a valid phone number.",
     )
 }

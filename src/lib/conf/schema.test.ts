@@ -40,6 +40,7 @@ describe("normalizeConfPhone", () => {
     expect(normalizeConfPhone("+33 6 12 34 56 78")).toBe("+33612345678")
     expect(normalizeConfPhone("0033 6 12 34 56 78")).toBe("+33612345678")
     expect(normalizeConfPhone("0555 12 34 56")).toBe("+213555123456")
+    expect(normalizeConfPhone("+213 (0)21 24 79 10")).toBe("+21321247910")
   })
 })
 
@@ -59,6 +60,10 @@ describe("confRegistrationSchema", () => {
     ["linkedin", "https://evil.example.com/x"],
     ["phone", "12"],
     ["phone", "0555 12 34 5a"],
+    // Algerian numbers missing digits, or with a prefix no operator uses.
+    ["phone", "0555 12 34"],
+    ["phone", "0555 12 34 567"],
+    ["phone", "0155 12 34 56"],
     ["email", "nope"],
   ])("refuses an invalid %s", (field, value) => {
     const result = confRegistrationSchema.safeParse({ ...valid, [field]: value })
