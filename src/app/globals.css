@@ -45,6 +45,16 @@
   --color-level-dark: #027b7f;
   --color-level-button: #175a5c;
   --color-level-glow: #03c2c7;
+  /* MC Conf period: the revealed level up button, the conference logo, the page transition. */
+  --color-conf: #0015e2;
+  --color-conf-light: #8893ff;
+  --color-conf-button: #00097b;
+  --color-conf-pink: #d608a5;
+  --color-conf-pink-edge: #e6e9ff;
+  --color-conf-night: #04045e;
+  --color-conf-glass: #03032c0d;
+  --color-conf-glass-shadow: #00004073;
+  --color-conf-glass-edge: #bcc3fd;
   /* Robotic working space: the drone sticker edge and the blueprint paper. */
   --color-sticker-edge: #f2f2f0;
   --color-blueprint-paper: #dad6d7;
@@ -695,5 +705,41 @@ html[data-splash-skip] [data-splash] {
   from {
     opacity: 0;
     translate: 0 16px;
+  }
+}
+
+/*
+ * MC Conf level up reveal (Figma "Horizontal pixel spread · scattered"): each pixel pops in from
+ * the left, holds, then flies right and fades. Its start, life and offsets come from the element
+ * (`--t`, `--d`, `--x0`...), so one keyframes serves every pixel.
+ */
+@keyframes conf-pixel {
+  0% {
+    opacity: 0;
+    transform: translate(var(--x0), var(--y0)) scale(var(--s0));
+    animation-timing-function: cubic-bezier(0, 0, 0.58, 1);
+  }
+  40% {
+    opacity: 1;
+    transform: none;
+  }
+  55% {
+    opacity: 1;
+    transform: none;
+    animation-timing-function: cubic-bezier(0.42, 0, 1, 1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--x2), var(--y2)) scale(var(--s2));
+  }
+}
+
+/* A row of the revealed button growing in hard 15px steps, from the left. */
+@keyframes conf-row {
+  from {
+    clip-path: inset(var(--row-top) 100% var(--row-bottom) 0);
+  }
+  to {
+    clip-path: inset(var(--row-top) 0 var(--row-bottom) 0);
   }
 }

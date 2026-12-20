@@ -28,6 +28,8 @@ import vscodeMask from "@/assets/hero/playground/vscode-mask.svg"
 import vscodeShine from "@/assets/hero/playground/vscode-shine.svg"
 import vscodeSide from "@/assets/hero/playground/vscode-side.svg"
 import vscodeTop from "@/assets/hero/playground/vscode-top.svg"
+import confMark from "@/assets/conf/conf-mark.svg"
+import micBadge from "@/assets/conf/mic-badge.svg"
 import type { PlaygroundBodyId } from "@/const/playground"
 
 /** A Figma vector, at its own size: fills its (absolutely placed) parent. */
@@ -325,6 +327,17 @@ export const PLAYGROUND_VIEWS: Record<PlaygroundBodyId, React.ReactNode> = {
       </div>
     </>
   ),
+  conf: (
+    <span className="absolute inset-0 flex items-center justify-center rounded-lg border border-conf-pink-edge bg-conf-pink">
+      <Image
+        src={confMark}
+        alt=""
+        unoptimized
+        draggable={false}
+        className="h-[36.771px] w-[19.773px] max-w-none"
+      />
+    </span>
+  ),
   skills: (
     <>
       <span
@@ -372,3 +385,25 @@ export const PLAYGROUND_VIEWS: Record<PlaygroundBodyId, React.ReactNode> = {
     </>
   ),
 }
+
+/** MC Conf period: the EVENT badge as Figma "Event Badge After", `if (mic) CONF`. */
+export const CONF_EVENT_VIEW = (
+  <>
+    <span aria-hidden className="absolute inset-0 overflow-clip rounded-[6.675px] bg-chart-4" />
+    <div className="absolute top-[calc(50%-0.12px)] left-[calc(50%+0.42px)] flex w-[100.123px] -translate-x-1/2 -translate-y-1/2 flex-col items-start">
+      <div className="-mb-[10.012px] flex w-full items-center">
+        <Condition
+          color="text-background"
+          icon={
+            <ConditionIcon left={12.15} top={6.67} width={38.871}>
+              <div className="absolute inset-[-0.17%_2.32%_7.56%_5.07%]">
+                <Vector src={micBadge} className="inset-0" />
+              </div>
+            </ConditionIcon>
+          }
+        />
+      </div>
+      <p className={cn(TEXT, "text-background")}>CONF</p>
+    </div>
+  </>
+)
