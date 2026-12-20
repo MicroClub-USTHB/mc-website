@@ -99,6 +99,9 @@ const CLOUD_DELAYS = [
 ]
 
 /** Centre of the Figma button in the cloud's box, and that button's width ("REGISTER NOW"). */
+/** The last square to appear (ms). */
+const CLOUD_LAST = Math.max(...CLOUD_DELAYS)
+
 const CLOUD_CENTER = { x: 156.5, y: 87.28 }
 const FIGMA_BUTTON_WIDTH = 183
 /** Width of the MC Conf button ("JOIN CONFERENCES", measured). */
@@ -147,8 +150,14 @@ function PixelCloud() {
           y={y}
           width={15}
           height={15}
-          className="fill-primary opacity-0 transition-opacity duration-150 ease-[ease-out] group-hover/conf:opacity-100 group-hover/conf:delay-(--delay) group-hover/conf:duration-[38ms] group-hover/conf:ease-linear group-has-focus-visible/conf:opacity-100"
-          style={{ "--delay": `${delay}ms` } as React.CSSProperties}
+          className="fill-primary opacity-0 transition-opacity delay-(--out) duration-[90ms] ease-[ease-in-out] group-hover/conf:opacity-100 group-hover/conf:delay-(--delay) group-hover/conf:duration-[38ms] group-hover/conf:ease-linear group-has-focus-visible/conf:opacity-100"
+          style={
+            {
+              "--delay": `${delay}ms`,
+              // Leaving: the squares go in the reverse order, faster (0.6×).
+              "--out": `${Math.round((CLOUD_LAST - delay) * 0.6)}ms`,
+            } as React.CSSProperties
+          }
         />
       ))}
     </svg>
@@ -188,7 +197,7 @@ export function RegistrationsButton({
       className={cn(
         "relative",
         // MC Conf hover: the countdown moves below the button (see above).
-        "[@media(hover:hover)]:has-[[data-conf-hover]:hover]:[&>[role=timer]]:opacity-0",
+        "[@media(hover:hover)]:has-[[data-conf-hover]:hover]:[&>[role=timer]]:opacity-0 [@media(hover:hover)]:has-[[data-conf-hover]:hover]:[&>[role=timer]]:delay-0",
         upcoming ? "h-[65px] w-[263px]" : "h-[64.275px] w-[259.176px]",
         className,
       )}
@@ -230,7 +239,7 @@ export function RegistrationsButton({
             className={cn(
               button,
               // Figma: the glass skin fades in 106ms after the hover starts, over 327ms (ease-out).
-              "relative top-0 border-primary transition-[background-color,border-color,box-shadow,backdrop-filter] duration-150 ease-[ease-in-out]",
+              "relative top-0 border-primary transition-[background-color,border-color,box-shadow,backdrop-filter] delay-[80ms] duration-[327ms] ease-[ease-in-out]",
               "group-hover/conf:border-transparent! group-hover/conf:bg-conf-glass! group-hover/conf:shadow-[0_8.857px_21.257px_0_var(--color-conf-glass-shadow)]! group-hover/conf:backdrop-blur-[7.086px] group-hover/conf:delay-[106ms] group-hover/conf:duration-[327ms] group-hover/conf:ease-[ease-out]",
             )}
           >
@@ -241,10 +250,10 @@ export function RegistrationsButton({
             */}
             <span
               aria-hidden
-              className="pointer-events-none absolute -inset-px rounded-[inherit] bg-linear-to-br/srgb from-primary-foreground/70 from-[7.07%] to-conf-glass-edge/15 to-[77.8%] p-px opacity-0 transition-opacity duration-150 [mask:linear-gradient(#000_0_0)_content-box_exclude,linear-gradient(#000_0_0)] group-hover/conf:opacity-100 group-hover/conf:delay-[106ms] group-hover/conf:duration-[327ms] group-hover/conf:ease-[ease-out]"
+              className="pointer-events-none absolute -inset-px rounded-[inherit] bg-linear-to-br/srgb from-primary-foreground/70 from-[7.07%] to-conf-glass-edge/15 to-[77.8%] p-px opacity-0 transition-opacity delay-[80ms] duration-[327ms] ease-[ease-in-out] [mask:linear-gradient(#000_0_0)_content-box_exclude,linear-gradient(#000_0_0)] group-hover/conf:opacity-100 group-hover/conf:delay-[106ms] group-hover/conf:duration-[327ms] group-hover/conf:ease-[ease-out]"
             />
             {/* Figma: the label and arrow lift 1px with the skin. */}
-            <span className="flex items-center gap-2 transition-transform duration-150 ease-[ease-in-out] group-hover/conf:-translate-y-px group-hover/conf:delay-[115ms] group-hover/conf:duration-[333ms]">
+            <span className="flex items-center gap-2 transition-transform delay-[80ms] duration-[333ms] ease-[ease-in-out] group-hover/conf:-translate-y-px group-hover/conf:delay-[115ms] group-hover/conf:duration-[333ms]">
               {t.open}
               <Arrow />
             </span>
@@ -252,7 +261,7 @@ export function RegistrationsButton({
           {countdown && (
             <span
               aria-hidden
-              className="pointer-events-none absolute top-[calc(100%+4.72px)] left-1/2 -translate-x-1/2 text-base leading-6 font-medium whitespace-nowrap text-primary-foreground opacity-0 transition-opacity duration-150 ease-[ease-in-out] group-hover/conf:opacity-100 group-hover/conf:delay-[269ms] group-hover/conf:duration-[275ms] group-hover/conf:ease-[ease-out] group-has-focus-visible/conf:opacity-100"
+              className="pointer-events-none absolute top-[calc(100%+4.72px)] left-1/2 -translate-x-1/2 text-base leading-6 font-medium whitespace-nowrap text-primary-foreground opacity-0 transition-opacity duration-200 ease-[ease-in-out] group-hover/conf:opacity-100 group-hover/conf:delay-[269ms] group-hover/conf:duration-[275ms] group-hover/conf:ease-[ease-out] group-has-focus-visible/conf:opacity-100"
             >
               {countdown}
             </span>
@@ -274,7 +283,7 @@ export function RegistrationsButton({
           role="timer"
           aria-label={`${t.name} ${upcoming ? "open" : "close"} in ${countdown}`}
           className={cn(
-            "pointer-events-none absolute top-0 left-[91.18px] text-[20.479px] leading-[31.855px] font-medium whitespace-nowrap text-primary-foreground transition-opacity duration-[192ms] ease-[ease-in-out]",
+            "pointer-events-none absolute top-0 left-[91.18px] text-[20.479px] leading-[31.855px] font-medium whitespace-nowrap text-primary-foreground transition-opacity delay-[250ms] duration-[192ms] ease-[ease-in-out]",
           )}
         >
           {/*
