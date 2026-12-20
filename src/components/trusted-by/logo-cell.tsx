@@ -43,6 +43,8 @@ export function LogoCell({
           src={partner.logo}
           alt={decorative ? "" : partner.name}
           fill
+          // No ghost image when the logo is dragged.
+          draggable={false}
           sizes="(min-width: 1024px) 11rem, 40vw"
           className="object-contain"
         />

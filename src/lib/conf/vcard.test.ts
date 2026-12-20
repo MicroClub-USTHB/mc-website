@@ -13,7 +13,7 @@ const person = {
 
 describe("escapeVCard", () => {
   it("escapes the characters that would split or add fields", () => {
-    expect(escapeVCard("a,b;c\\d\ne")).toBe("a\\,b\;c\\\\d\\ne")
+    expect(escapeVCard("a,b;c\\d\ne")).toBe("a\\,b\\;c\\\\d\\ne")
   })
 })
 

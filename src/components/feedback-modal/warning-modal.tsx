@@ -3,10 +3,10 @@ import { CircleAlertIcon } from "lucide-react"
 import { FeedbackModalFrame } from "@/components/feedback-modal/feedback-modal-frame"
 import type { FeedbackModalProps } from "@/components/feedback-modal/types"
 
-/** Figma copy of the modal (the title shows in caps, the message in lowercase). */
+/** Figma copy of the modal (the title shows in caps). */
 const COPY = {
   title: "LEAVING WITHOUT SAVING ?",
-  description: "CHANGES ARE NOT SAVED , ARE YOU SURE YOU WANT TO LEAVE ?",
+  description: "Your changes are not saved. Are you sure you want to leave?",
   actionLabel: "Try Again",
   secondaryLabel: "Home Page",
 }
