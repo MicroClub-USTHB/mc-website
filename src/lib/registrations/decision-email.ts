@@ -13,7 +13,6 @@ import {
 } from "@/lib/registrations/decision-email-rules"
 import {
   COMMUNITY_DISCORD_INVITE,
-  MEMBERS_DISCORD_INVITE,
   acceptanceHtml,
   rejectionHtml,
 } from "@/lib/registrations/decision-email-templates"
@@ -23,12 +22,24 @@ import type { TimelineActor } from "@/lib/registrations/timeline-store"
 /** Fake addresses of the seed data (`@seed.test`): never emailed. */
 const FAKE_EMAIL = /\.test$/i
 
+/** The members' server invite, read from the environment: this repository is public. */
+function membersInvite() {
+  const invite = process.env.DISCORD_MEMBERS_INVITE_URL?.trim()
+  if (!invite) {
+    throw new DecisionEmailError(
+      "Set DISCORD_MEMBERS_INVITE_URL on the server to send acceptance emails.",
+    )
+  }
+  return invite
+}
+
 /** The acceptance email, as drafted by Internal Relations. */
 function acceptanceEmail(firstName: string, lastName: string) {
   const name = `${lastName} ${firstName}`.trim()
+  const invite = membersInvite()
   return {
     subject: `${siteConfig.name}: access granted!`,
-    html: acceptanceHtml(firstName, lastName),
+    html: acceptanceHtml(firstName, lastName, invite),
     text: [
       `DEAR, ${name}!`,
       "",
@@ -43,7 +54,7 @@ function acceptanceEmail(firstName: string, lastName: string) {
       "ICE-BREAK EVENT: we will be holding our Ice-Break event on 23/11/2026, for our newly recruited members. More details will be shared on the Discord server.",
       "",
       "IMPORTANT: by not joining the members' server, you will not be considered an official member of Micro Club. This server is reserved exclusively for accepted members: sharing this link with anyone is strictly prohibited.",
-      `Join the server: ${MEMBERS_DISCORD_INVITE}`,
+      `Join the server: ${invite}`,
       "",
       "LET'S EXPERIENCE IT!",
     ].join("\n"),
@@ -156,6 +167,7 @@ async function hrMembers() {
  * sending it to the applicants. Not counted as sent to anyone.
  */
 export async function sendDecisionTest(kind: DecisionKind): Promise<SendResult> {
+  if (kind === "accepted") membersInvite()
   const result: SendResult = { sent: 0, skipped: 0, failed: [] }
   for (const member of await hrMembers()) {
     try {
@@ -186,6 +198,8 @@ export async function sendDecisionWave(
   kind: DecisionKind,
   sender: TimelineActor,
 ): Promise<SendResult> {
+  // Before anyone is marked as emailed.
+  if (kind === "accepted") membersInvite()
   const status = await decisionEmailStatus()
   if (kind === "rejected" && status.rejected.locked) {
     throw new DecisionEmailError("Send every acceptance email before the refusals.")
